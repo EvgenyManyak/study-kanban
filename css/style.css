@@ -1,0 +1,650 @@
+/* ==========================================================================
+   Канбан-доска самообразования — стили.
+   Темы задаются CSS-переменными: светлая по умолчанию,
+   тёмная — через [data-theme="dark"] на <html>.
+   ========================================================================== */
+
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-alt: #eef0f3;
+  --text: #1f2430;
+  --text-muted: #667085;
+  --border: #dde1e7;
+  --accent: #3b6ef5;
+  --accent-contrast: #ffffff;
+  --danger: #d64545;
+  --ok: #2e9e5b;
+
+  --prio-a: #e8710a;   /* приоритет A — оранжевый */
+  --prio-a-bg: #fdeadd;
+  --prio-b: #b7791f;   /* приоритет B — жёлтый */
+  --prio-b-bg: #fbf3d9;
+  --prio-c: #2e7d5b;   /* приоритет C — зелёный */
+  --prio-c-bg: #e2f2ea;
+
+  --overdue: #d64545;
+  --shadow: 0 1px 3px rgba(16, 24, 40, 0.12), 0 1px 2px rgba(16, 24, 40, 0.06);
+  --radius: 10px;
+}
+
+[data-theme="dark"] {
+  --bg: #16181d;
+  --surface: #212429;
+  --surface-alt: #2a2e35;
+  --text: #e7e9ee;
+  --text-muted: #98a2b3;
+  --border: #363b45;
+  --accent: #6c8cff;
+  --accent-contrast: #0f1115;
+  --danger: #ef6a6a;
+  --ok: #5fc98b;
+
+  --prio-a: #ff9f45;
+  --prio-a-bg: #3a2a17;
+  --prio-b: #f2c94c;
+  --prio-b-bg: #38300f;
+  --prio-c: #6fcf97;
+  --prio-c-bg: #16302a;
+
+  --overdue: #ef6a6a;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* --- Шапка и вкладки ------------------------------------------------------ */
+
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.app-header__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 14px 20px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.app-title {
+  font-size: 20px;
+  margin: 0;
+}
+
+.app-header__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.tabs {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab--active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* --- Кнопки --------------------------------------------------------------- */
+
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--surface-alt);
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.btn--primary:hover {
+  filter: brightness(1.08);
+  background: var(--accent);
+}
+
+.btn--ghost {
+  background: transparent;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- Общие панели ---------------------------------------------------------- */
+
+.app-main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 20px 48px;
+}
+
+.tab-panel[hidden] {
+  display: none;
+}
+
+.storage-warning {
+  max-width: 1280px;
+  margin: 10px auto 0;
+  padding: 10px 20px;
+  background: #fff4e5;
+  color: #7a4b00;
+  border-bottom: 1px solid #f0d0a0;
+  font-size: 14px;
+}
+
+.board-toolbar,
+.schedule-toolbar,
+.journal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.board-hint,
+.schedule-summary {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.empty-hint {
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+
+/* --- Доска: колонки и карточки --------------------------------------------- */
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.column {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  min-height: 200px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+/* Подсветка колонки при перетаскивании карточки над ней */
+.column.is-drag-over {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.column__title {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 2px 4px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.column__count {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  min-width: 26px;
+  text-align: center;
+  padding: 1px 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.column__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 60px;
+}
+
+.topic-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 10px 12px;
+  cursor: grab;
+}
+
+.topic-card.is-dragging {
+  opacity: 0.5;
+}
+
+.topic-card__title {
+  font-weight: 600;
+  margin-bottom: 8px;
+  word-break: break-word;
+}
+
+.topic-card__title a {
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--border);
+}
+
+.topic-card__title a:hover {
+  color: var(--accent);
+}
+
+.topic-card__badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.topic-card__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  justify-content: flex-end;
+}
+
+/* Бейдж приоритета — это кнопка: клик переключает A → B → C → A */
+.badge {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+
+.badge--A {
+  background: var(--prio-a-bg);
+  color: var(--prio-a);
+  border-color: var(--prio-a);
+}
+
+.badge--B {
+  background: var(--prio-b-bg);
+  color: var(--prio-b);
+  border-color: var(--prio-b);
+}
+
+.badge--C {
+  background: var(--prio-c-bg);
+  color: var(--prio-c);
+  border-color: var(--prio-c);
+}
+
+/* Кнопка статуса на карточке — клик меняет статус по кругу */
+.status-chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+
+.status-chip--not_started {
+  color: var(--text-muted);
+}
+
+.status-chip--in_progress {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.status-chip--done {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.icon-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.icon-btn--danger:hover {
+  color: var(--danger);
+}
+
+/* --- Расписание дня --------------------------------------------------------- */
+
+.schedule-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--prio-b-bg);
+  border: 1px solid var(--prio-b);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+
+/* display: flex перебивает скрытие атрибутом hidden — возвращаем явное правило */
+.schedule-notice[hidden] {
+  display: none;
+}
+
+.schedule-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.slot {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px 14px;
+}
+
+.slot--done {
+  opacity: 0.65;
+}
+
+.slot--overdue {
+  border-color: var(--overdue);
+}
+
+.slot__time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.slot__time small {
+  display: block;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.slot__body {
+  min-width: 0;
+}
+
+.slot__topic {
+  font-weight: 600;
+  word-break: break-word;
+  margin-bottom: 6px;
+}
+
+.slot__topic a {
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--border);
+}
+
+.slot__topic a:hover {
+  color: var(--accent);
+}
+
+.slot__badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.slot__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  background: var(--surface-alt);
+}
+
+.pill--overdue {
+  color: #fff;
+  background: var(--overdue);
+  border-color: var(--overdue);
+}
+
+.pill--carried {
+  color: var(--prio-b);
+  background: var(--prio-b-bg);
+  border-color: var(--prio-b);
+}
+
+.pill--active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.pill--done {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+/* --- Журнал ------------------------------------------------------------------ */
+
+.journal-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.journal-table th,
+.journal-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.journal-table th {
+  background: var(--surface-alt);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.journal-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.journal-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* --- Диалог, тост ------------------------------------------------------------ */
+
+.topic-dialog {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  padding: 20px;
+  width: min(480px, calc(100vw - 32px));
+}
+
+.topic-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.topic-dialog h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.field {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.field__label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 8px 10px;
+  font-size: 14px;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 18px;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  max-width: min(560px, calc(100vw - 32px));
+  z-index: 100;
+}
+
+.toast--error {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* --- Адаптивность ------------------------------------------------------------ */
+
+@media (max-width: 900px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+
+  .column {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-header__inner {
+    padding: 12px 14px 4px;
+  }
+
+  .tabs,
+  .app-main {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .slot {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .journal-table {
+    display: block;
+    overflow-x: auto;
+  }
+}
