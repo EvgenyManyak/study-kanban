@@ -6,7 +6,7 @@
   <meta name="description" content="Канбан-доска самообразования: темы, статусы, автогенерация расписания дня, журнал занятий">
   <title>Канбан-доска самообразования</title>
   <link rel="stylesheet" href="./css/style.css">
-  <!-- Приложение — SPA на ES-модулях: вкладки «Доска», «Расписание», «Журнал» -->
+  <!-- Приложение — SPA на ES-модулях: вкладки «Доска», «Расписание», «Журнал», «Дневник», «Портфолио» -->
   <script type="module" src="./js/app.js"></script>
 </head>
 <body>
@@ -24,6 +24,8 @@
       <button class="tab tab--active" data-tab="board" type="button">Доска</button>
       <button class="tab" data-tab="schedule" type="button">Расписание</button>
       <button class="tab" data-tab="journal" type="button">Журнал</button>
+      <button class="tab" data-tab="diary" type="button">Дневник</button>
+      <button class="tab" data-tab="portfolio" type="button">Портфолио</button>
     </nav>
   </header>
 
@@ -81,6 +83,28 @@
       <div id="journal-table"></div>
     </section>
 
+    <!-- ===== Вкладка «Дневник»: лог-дневник с тегами навыков ===== -->
+    <section id="tab-diary" class="tab-panel" hidden aria-label="Лог-дневник">
+      <div class="diary-toolbar">
+        <button id="add-entry-btn" class="btn btn--primary" type="button">＋ Новая запись</button>
+        <input id="diary-search" class="search-input" type="search" placeholder="Поиск по тексту и тегам…">
+        <button id="diary-csv-btn" class="btn btn--ghost" type="button">Выгрузить CSV</button>
+        <span id="diary-count" class="board-hint"></span>
+      </div>
+      <div id="diary-list" class="diary-list"></div>
+    </section>
+
+    <!-- ===== Вкладка «Портфолио»: граф навыков и экспорт ===== -->
+    <section id="tab-portfolio" class="tab-panel" hidden aria-label="Портфолио навыков">
+      <div class="diary-toolbar">
+        <button id="portfolio-export-btn" class="btn btn--primary" type="button">Экспорт портфолио (PORTFOLIO.md)</button>
+        <span class="board-hint">Узлы — навыки, рёбра — совместные упоминания в записях дневника.</span>
+      </div>
+      <div id="portfolio-error" class="storage-warning portfolio-error" hidden></div>
+      <div id="portfolio-graph" class="portfolio-graph"></div>
+      <div id="portfolio-summary" class="portfolio-summary"></div>
+    </section>
+
   </main>
 
   <!-- ===== Диалог добавления/редактирования темы ===== -->
@@ -112,6 +136,64 @@
 
   <!-- Скрытый input для импорта JSON -->
   <input id="import-file" type="file" accept=".json,application/json" hidden>
+
+  <!-- ===== Диалог записи дневника ===== -->
+  <dialog id="diary-dialog" class="topic-dialog">
+    <form id="diary-form" novalidate>
+      <h2 id="diary-dialog-title">Новая запись</h2>
+      <label class="field">
+        <span class="field__label">Дата *</span>
+        <input id="diary-date" name="date" type="date" required>
+      </label>
+      <label class="field">
+        <span class="field__label">Тема с доски (необязательно)</span>
+        <select id="diary-topic" name="topic"></select>
+      </label>
+      <label class="field">
+        <span class="field__label">Что прошёл и что понял *</span>
+        <textarea id="diary-text" name="text" rows="5" required
+                  placeholder="Например: разобрался с LEFT JOIN в SQL, переписал отчёт по продажам"></textarea>
+      </label>
+      <div class="field">
+        <div id="diary-tags" class="tag-editor"></div>
+        <button id="add-skill-btn" class="btn btn--ghost" type="button">＋ Добавить навык в словарь</button>
+      </div>
+      <div class="dialog-actions">
+        <button id="diary-cancel" class="btn btn--ghost" type="button">Отмена</button>
+        <button id="diary-save" class="btn btn--primary" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Диалог добавления навыка в словарь ===== -->
+  <dialog id="skill-dialog" class="topic-dialog">
+    <form id="skill-form" novalidate>
+      <h2>Новый навык в словаре</h2>
+      <label class="field">
+        <span class="field__label">Название *</span>
+        <input id="skill-name" type="text" required maxlength="60" placeholder="Например: Power Query">
+      </label>
+      <label class="field">
+        <span class="field__label">Группа</span>
+        <select id="skill-group">
+          <option value="languages">Языки и библиотеки</option>
+          <option value="ml">Machine Learning</option>
+          <option value="bi">BI и визуализация</option>
+          <option value="databases">Базы данных</option>
+          <option value="math">Математика и статистика</option>
+          <option value="other" selected>Другое</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">Иконка (эмодзи)</span>
+        <input id="skill-icon" type="text" maxlength="8" placeholder="🧩">
+      </label>
+      <div class="dialog-actions">
+        <button id="skill-cancel" class="btn btn--ghost" type="button">Отмена</button>
+        <button id="skill-save" class="btn btn--primary" type="submit">Добавить</button>
+      </div>
+    </form>
+  </dialog>
 
   <div id="toast" class="toast" hidden role="status"></div>
 </body>
