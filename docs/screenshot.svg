@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" font-family="system-ui, 'Segoe UI', Arial, sans-serif">
+  <!-- Скриншот-заглушка интерфейса «Канбан-доска самообразования» -->
+  <rect width="1280" height="760" fill="#f4f5f7"/>
+
+  <!-- Шапка -->
+  <rect width="1280" height="104" fill="#ffffff"/>
+  <line x1="0" y1="104" x2="1280" y2="104" stroke="#dde1e7"/>
+  <text x="40" y="46" font-size="24" font-weight="700" fill="#1f2430">Канбан-доска самообразования</text>
+  <rect x="920" y="24" width="96" height="36" rx="8" fill="#ffffff" stroke="#dde1e7"/>
+  <text x="942" y="47" font-size="14" fill="#1f2430">Экспорт</text>
+  <rect x="1024" y="24" width="92" height="36" rx="8" fill="#ffffff" stroke="#dde1e7"/>
+  <text x="1048" y="47" font-size="14" fill="#1f2430">Импорт</text>
+  <circle cx="1186" cy="42" r="17" fill="#ffffff" stroke="#dde1e7"/>
+  <text x="1180" y="48" font-size="15">🌙</text>
+
+  <!-- Вкладки -->
+  <text x="40" y="92" font-size="15" font-weight="600" fill="#3b6ef5">Доска</text>
+  <line x1="40" y1="103" x2="80" y2="103" stroke="#3b6ef5" stroke-width="2"/>
+  <text x="130" y="92" font-size="15" font-weight="600" fill="#667085">Расписание</text>
+  <text x="250" y="92" font-size="15" font-weight="600" fill="#667085">Журнал</text>
+
+  <!-- Колонка 1: Не начат -->
+  <rect x="40" y="130" width="390" height="600" rx="12" fill="#eef0f3" stroke="#dde1e7"/>
+  <text x="60" y="166" font-size="15" font-weight="700" fill="#1f2430">НЕ НАЧАТ</text>
+  <rect x="392" y="146" width="28" height="22" rx="11" fill="#ffffff" stroke="#dde1e7"/>
+  <text x="402" y="162" font-size="12" fill="#667085">4</text>
+
+  <g>
+    <rect x="60" y="190" width="350" height="86" rx="10" fill="#ffffff" stroke="#dde1e7"/>
+    <text x="76" y="222" font-size="15" font-weight="600" fill="#1f2430">SQL: книги + курсы</text>
+    <rect x="76" y="238" width="26" height="20" rx="10" fill="#fdeadd" stroke="#e8710a"/>
+    <text x="85" y="253" font-size="12" font-weight="700" fill="#e8710a">A</text>
+    <rect x="110" y="238" width="80" height="20" rx="10" fill="#eef0f3" stroke="#dde1e7"/>
+    <text x="124" y="253" font-size="12" fill="#667085">Не начат</text>
+  </g>
+  <g>
+    <rect x="60" y="290" width="350" height="86" rx="10" fill="#ffffff" stroke="#dde1e7"/>
+    <text x="76" y="322" font-size="15" font-weight="600" fill="#1f2430">Чтение технической литературы</text>
+    <rect x="76" y="338" width="26" height="20" rx="10" fill="#fbf3d9" stroke="#b7791f"/>
+    <text x="85" y="353" font-size="12" font-weight="700" fill="#b7791f">B</text>
+    <rect x="110" y="338" width="80" height="20" rx="10" fill="#eef0f3" stroke="#dde1e7"/>
+    <text x="124" y="353" font-size="12" fill="#667085">Не начат</text>
+  </g>
+  <g>
+    <rect x="60" y="390" width="350" height="104" rx="10" fill="#ffffff" stroke="#dde1e7"/>
+    <text x="76" y="420" font-size="15" font-weight="600" fill="#1f2430">Практические заметки и решения</text>
+    <text x="76" y="440" font-size="15" font-weight="600" fill="#1f2430">задач по математическим основам ML</text>
+    <rect x="76" y="456" width="26" height="20" rx="10" fill="#e2f2ea" stroke="#2e7d5b"/>
+    <text x="85" y="471" font-size="12" font-weight="700" fill="#2e7d5b">C</text>
+    <rect x="110" y="456" width="80" height="20" rx="10" fill="#eef0f3" stroke="#dde1e7"/>
+    <text x="124" y="471" font-size="12" fill="#667085">Не начат</text>
+  </g>
+  <g>
+    <rect x="60" y="508" width="350" height="86" rx="10" fill="#ffffff" stroke="#dde1e7"/>
+    <text x="76" y="540" font-size="15" font-weight="600" fill="#1f2430">Теория вероятностей и статистика</text>
+    <rect x="76" y="556" width="26" height="20" rx="10" fill="#e2f2ea" stroke="#2e7d5b"/>
+    <text x="85" y="571" font-size="12" font-weight="700" fill="#2e7d5b">C</text>
+    <rect x="110" y="556" width="80" height="20" rx="10" fill="#eef0f3" stroke="#dde1e7"/>
+    <text x="124" y="571" font-size="12" fill="#667085">Не начат</text>
+  </g>
+
+  <!-- Колонка 2: В процессе -->
+  <rect x="445" y="130" width="390" height="600" rx="12" fill="#eef0f3" stroke="#dde1e7"/>
+  <text x="465" y="166" font-size="15" font-weight="700" fill="#1f2430">В ПРОЦЕССЕ</text>
+  <rect x="797" y="146" width="28" height="22" rx="11" fill="#ffffff" stroke="#dde1e7"/>
+  <text x="807" y="162" font-size="12" fill="#667085">5</text>
+
+  <g>
+    <rect x="465" y="190" width="350" height="86" rx="10" fill="#ffffff" stroke="#dde1e7"/>
+    <text x="481" y="222" font-size="15" font-weight="600" fill="#1f2430">Фундаментальное машинное обучение</text>
+    <rect x="481" y="238" width="26" height="20" rx="10" fill="#fdeadd" stroke="#e8710a"/>
+    <text x="490" y="253" font-size="12" font-weight="700" fill="#e8710a">A</text>
+    <rect x="515" y="238" width="94" height="20" rx="10" fill="#ffffff" stroke="#3b6ef5"/>
+    <text x="527" y="253" font-size="12" fill="#3b6ef5">В процессе</text>
+  </g>
+  <g>
+    <rect x="465" y="290" width="350" height="86" rx="10" fill="#ffffff" stroke="#dde1e7"/>
+    <text x="481" y="322" font-size="15" font-weight="600" fill="#1f2430">Roadmap по машинному обучению</text>
+    <rect x="481" y="338" width="26" height="20" rx="10" fill="#fdeadd" stroke="#e8710a"/>
+    <text x="490" y="353" font-size="12" font-weight="700" fill="#e8710a">A</text>
+    <rect x="515" y="338" width="94" height="20" rx="10" fill="#ffffff" stroke="#3b6ef5"/>
+    <text x="527" y="353" font-size="12" fill="#3b6ef5">В процессе</text>
+  </g>
+  <g>
+    <rect x="465" y="390" width="350" height="86" rx="10" fill="#ffffff" stroke="#dde1e7"/>
+    <text x="481" y="422" font-size="15" font-weight="600" fill="#1f2430">Apache Superset</text>
+    <rect x="481" y="438" width="26" height="20" rx="10" fill="#fdeadd" stroke="#e8710a"/>
+    <text x="490" y="453" font-size="12" font-weight="700" fill="#e8710a">A</text>
+    <rect x="515" y="438" width="94" height="20" rx="10" fill="#ffffff" stroke="#3b6ef5"/>
+    <text x="527" y="453" font-size="12" fill="#3b6ef5">В процессе</text>
+  </g>
+  <g>
+    <rect x="465" y="490" width="350" height="86" rx="10" fill="#ffffff" stroke="#dde1e7"/>
+    <text x="481" y="522" font-size="15" font-weight="600" fill="#1f2430">Power BI + Excel: дашборды</text>
+    <rect x="481" y="538" width="26" height="20" rx="10" fill="#fbf3d9" stroke="#b7791f"/>
+    <text x="490" y="553" font-size="12" font-weight="700" fill="#b7791f">B</text>
+    <rect x="515" y="538" width="94" height="20" rx="10" fill="#ffffff" stroke="#3b6ef5"/>
+    <text x="527" y="553" font-size="12" fill="#3b6ef5">В процессе</text>
+  </g>
+  <g>
+    <rect x="465" y="590" width="350" height="104" rx="10" fill="#ffffff" stroke="#dde1e7"/>
+    <text x="481" y="620" font-size="15" font-weight="600" fill="#1f2430">Demand forecasting + ABC analysis</text>
+    <text x="481" y="640" font-size="15" font-weight="600" fill="#1f2430">на реальных данных ритейла</text>
+    <rect x="481" y="656" width="26" height="20" rx="10" fill="#e2f2ea" stroke="#2e7d5b"/>
+    <text x="490" y="671" font-size="12" font-weight="700" fill="#2e7d5b">C</text>
+    <rect x="515" y="656" width="94" height="20" rx="10" fill="#ffffff" stroke="#3b6ef5"/>
+    <text x="527" y="671" font-size="12" fill="#3b6ef5">В процессе</text>
+  </g>
+
+  <!-- Колонка 3: Завершён -->
+  <rect x="850" y="130" width="390" height="600" rx="12" fill="#eef0f3" stroke="#dde1e7"/>
+  <text x="870" y="166" font-size="15" font-weight="700" fill="#1f2430">ЗАВЕРШЁН</text>
+  <rect x="1202" y="146" width="28" height="22" rx="11" fill="#ffffff" stroke="#dde1e7"/>
+  <text x="1212" y="162" font-size="12" fill="#667085">1</text>
+
+  <g>
+    <rect x="870" y="190" width="350" height="86" rx="10" fill="#ffffff" stroke="#dde1e7"/>
+    <text x="886" y="222" font-size="15" font-weight="600" fill="#1f2430">Гипотезы и метрики</text>
+    <rect x="886" y="238" width="26" height="20" rx="10" fill="#e2f2ea" stroke="#2e7d5b"/>
+    <text x="895" y="253" font-size="12" font-weight="700" fill="#2e7d5b">C</text>
+    <rect x="920" y="238" width="86" height="20" rx="10" fill="#ffffff" stroke="#2e9e5b"/>
+    <text x="934" y="253" font-size="12" fill="#2e9e5b">Завершён</text>
+  </g>
+
+  <!-- Кнопка добавления -->
+  <rect x="40" y="742" width="0" height="0" fill="none"/>
+</svg>
