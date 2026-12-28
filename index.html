@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Канбан-доска самообразования: темы, статусы, автогенерация расписания дня, журнал занятий">
+  <title>Канбан-доска самообразования</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <!-- Приложение — SPA на ES-модулях: вкладки «Доска», «Расписание», «Журнал» -->
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <h1 class="app-title">Канбан-доска самообразования</h1>
+      <div class="app-header__actions">
+        <button id="export-btn" class="btn btn--ghost" type="button" title="Скачать все данные в JSON-файл">Экспорт</button>
+        <button id="import-btn" class="btn btn--ghost" type="button" title="Восстановить данные из JSON-файла">Импорт</button>
+        <button id="theme-btn" class="btn btn--ghost" type="button" title="Переключить тему оформления">🌙</button>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Разделы приложения">
+      <button class="tab tab--active" data-tab="board" type="button">Доска</button>
+      <button class="tab" data-tab="schedule" type="button">Расписание</button>
+      <button class="tab" data-tab="journal" type="button">Журнал</button>
+    </nav>
+  </header>
+
+  <!-- Предупреждение, если localStorage недоступен: данные не сохранятся -->
+  <div id="storage-warning" class="storage-warning" hidden>
+    ⚠️ localStorage недоступен (отключён или страница открыта как file://).
+    Приложение работает, но данные будут потеряны при перезагрузке страницы.
+  </div>
+
+  <main class="app-main">
+
+    <!-- ===== Вкладка «Доска»: библиотека тем ===== -->
+    <section id="tab-board" class="tab-panel" aria-label="Основная доска">
+      <div class="board-toolbar">
+        <button id="add-topic-btn" class="btn btn--primary" type="button">＋ Добавить тему</button>
+        <span class="board-hint">Перетащите карточку между колонками или нажмите кнопку статуса на карточке.</span>
+      </div>
+      <div id="board-columns" class="board">
+        <section class="column" data-status="not_started">
+          <h2 class="column__title column__title--not-started">Не начат <span class="column__count" data-count></span></h2>
+          <div class="column__cards" data-cards></div>
+        </section>
+        <section class="column" data-status="in_progress">
+          <h2 class="column__title column__title--in-progress">В процессе <span class="column__count" data-count></span></h2>
+          <div class="column__cards" data-cards></div>
+        </section>
+        <section class="column" data-status="done">
+          <h2 class="column__title column__title--done">Завершён <span class="column__count" data-count></span></h2>
+          <div class="column__cards" data-cards></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ===== Вкладка «Расписание»: план дня ===== -->
+    <section id="tab-schedule" class="tab-panel" hidden aria-label="Расписание дня">
+      <div class="schedule-toolbar">
+        <button id="generate-btn" class="btn btn--primary" type="button">Загрузить расписание на день</button>
+        <span id="schedule-summary" class="schedule-summary"></span>
+      </div>
+
+      <!-- Карточка-статус «мало тем» с быстрым добавлением -->
+      <div id="schedule-notice" class="schedule-notice" hidden>
+        <span>Мало тем — добавь новую на своё усмотрение.</span>
+        <button id="notice-add-btn" class="btn btn--primary" type="button">＋ Добавить тему</button>
+      </div>
+
+      <div id="schedule-slots" class="schedule-slots"></div>
+    </section>
+
+    <!-- ===== Вкладка «Журнал»: история занятий ===== -->
+    <section id="tab-journal" class="tab-panel" hidden aria-label="Журнал занятий">
+      <div class="journal-toolbar">
+        <button id="csv-btn" class="btn btn--primary" type="button">Выгрузить CSV</button>
+      </div>
+      <div id="journal-table"></div>
+    </section>
+
+  </main>
+
+  <!-- ===== Диалог добавления/редактирования темы ===== -->
+  <dialog id="topic-dialog" class="topic-dialog">
+    <form id="topic-form" novalidate>
+      <h2 id="topic-dialog-title">Новая тема</h2>
+      <label class="field">
+        <span class="field__label">Название *</span>
+        <input id="topic-title" name="title" type="text" required maxlength="300" placeholder="Например: Apache Superset">
+      </label>
+      <label class="field">
+        <span class="field__label">Ссылка на источник (необязательно)</span>
+        <input id="topic-url" name="url" type="url" placeholder="https://…">
+      </label>
+      <label class="field">
+        <span class="field__label">Группа приоритета</span>
+        <select id="topic-priority" name="priority">
+          <option value="A">A — важные, изучать по максимуму</option>
+          <option value="B">B — второстепенные</option>
+          <option value="C">C — по возможности</option>
+        </select>
+      </label>
+      <div class="dialog-actions">
+        <button id="topic-cancel" class="btn btn--ghost" type="button">Отмена</button>
+        <button id="topic-save" class="btn btn--primary" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Скрытый input для импорта JSON -->
+  <input id="import-file" type="file" accept=".json,application/json" hidden>
+
+  <div id="toast" class="toast" hidden role="status"></div>
+</body>
+</html>
