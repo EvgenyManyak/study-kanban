@@ -189,12 +189,30 @@ body {
 
 .board-toolbar,
 .schedule-toolbar,
-.journal-toolbar {
+.journal-toolbar,
+.diary-toolbar {
   display: flex;
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
   margin-bottom: 14px;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 180px;
+  max-width: 420px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.search-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .board-hint,
@@ -539,6 +557,187 @@ body {
   border-bottom: none;
 }
 
+/* --- Дневник ------------------------------------------------------------------ */
+
+.diary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diary-entry {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px 14px;
+}
+
+.diary-entry__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.diary-entry__date {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.diary-entry__topic {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.diary-entry__topic a {
+  color: var(--text-muted);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--border);
+}
+
+.diary-entry__topic a:hover {
+  color: var(--accent);
+}
+
+.diary-entry__actions {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.diary-entry__text {
+  margin: 8px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diary-entry__tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tag-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tag-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+}
+
+.tag-chip--confirmed {
+  background: var(--prio-c-bg);
+  color: var(--prio-c);
+  border: 1px solid var(--prio-c);
+}
+
+.tag-chip--suggest {
+  background: var(--prio-b-bg);
+  color: var(--prio-b);
+  border: 1px dashed var(--prio-b);
+  cursor: pointer;
+}
+
+.tag-chip--suggest:hover {
+  filter: brightness(1.05);
+}
+
+.tag-chip__remove {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.hint-inline {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* --- Портфолио ------------------------------------------------------------------ */
+
+.portfolio-error {
+  margin-bottom: 14px;
+}
+
+.portfolio-graph {
+  position: relative;
+  height: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.graph-tooltip {
+  position: absolute;
+  z-index: 5;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 8px 10px;
+  font-size: 13px;
+  pointer-events: none;
+  max-width: 260px;
+}
+
+.portfolio-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+
+.summary-card--wide {
+  grid-column: span 2;
+}
+
+.summary-card h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.summary-number {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
 /* --- Диалог, тост ------------------------------------------------------------ */
 
 .topic-dialog {
@@ -646,5 +845,17 @@ body {
   .journal-table {
     display: block;
     overflow-x: auto;
+  }
+
+  .portfolio-graph {
+    height: 360px;
+  }
+
+  .portfolio-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-card--wide {
+    grid-column: auto;
   }
 }
