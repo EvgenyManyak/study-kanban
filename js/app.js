@@ -1,9 +1,11 @@
 /**
- * Точка входа SPA: рендер вкладок (доска, расписание, журнал), обработка
- * действий пользователя и синхронизация состояния с адаптером хранилища.
+ * Точка входа SPA: рендер вкладок (доска, расписание, журнал, дневник,
+ * портфолио), обработка действий пользователя и синхронизация состояния
+ * с адаптером хранилища.
  *
  * Логика генерации расписания вынесена в scheduler.js, журнал и CSV —
- * в journal.js, хранилище — в storage.js. Здесь только интерфейс.
+ * в journal.js, словарь навыков — в skills.js, дневник — в diary.js,
+ * портфолио — в portfolio.js. Здесь только интерфейс и состояние.
  */
 
 import { storage } from './storage.js';
@@ -23,6 +25,27 @@ import {
   downloadTextFile,
   renderJournalTable,
 } from './journal.js';
+import {
+  SKILL_GROUPS,
+  loadBaseSkills,
+  mergeSkills,
+  findSkillsInText,
+  computeSkillLinks,
+  computeSkillCounts,
+  makeSkillId,
+} from './skills.js';
+import {
+  sortedDiary,
+  filterDiary,
+  buildDiaryCsv,
+} from './diary.js';
+import {
+  buildPortfolioSummary,
+  buildGraphElements,
+  buildPortfolioMarkdown,
+  loadCytoscape,
+  renderSkillGraph,
+} from './portfolio.js';
 
 // --- Вспомогательные функции ---------------------------------------------------
 
@@ -48,9 +71,24 @@ function escapeHtml(text) {
 
 // --- Состояние приложения ------------------------------------------------------
 
-let state = { version: 1, topics: [], schedule: null, journal: [] };
+// Схема состояния v2: к данным итерации 1 (topics, schedule, journal)
+// добавлены дневник (diary), пользовательские навыки (skills) и связи
+// между навыками (skillLinks) — см. миграцию в migrateState().
+let state = {
+  version: 2,
+  topics: [],
+  schedule: null,
+  journal: [],
+  diary: [],
+  skills: {},
+  skillLinks: {},
+};
+let baseSkills = {}; // словарь из data/skills.json (загружается при старте)
 let currentTab = 'board';
 let editingTopicId = null; // id темы в открытом диалоге; null — новая тема
+let editingEntryId = null; // id записи дневника в диалоге; null — новая запись
+let draftTags = new Set(); // подтверждённые теги записи в открытом диалоге
+let graphHandle = null; // активный экземпляр графа Cytoscape (для очистки)
 
 /** Сохранить состояние и предупредить, если запись не удалась. */
 function persist() {
@@ -71,7 +109,7 @@ function showToast(message, isError = false, timeoutMs = 4000) {
   }, timeoutMs);
 }
 
-// --- Загрузка и нормализация данных ---------------------------------------------
+// --- Загрузка, нормализация и миграция данных ------------------------------------
 
 /**
  * Приводит состояние (из хранилища, из seed.json или из импортируемого файла)
@@ -98,17 +136,65 @@ function normalizeState(raw) {
     completedAt: j.completedAt || null,
   }));
 
+  // Дневник, пользовательский словарь и связи — поля схемы v2; при импорте
+  // дампа итерации 1 они просто отсутствуют и дозаполняются значениями по умолчанию.
+  const diary = (Array.isArray(raw?.diary) ? raw.diary : []).map((d) => ({
+    id: d.id || uid(),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : todayKey(),
+    text: String(d.text ?? ''),
+    topicId: d.topicId || null,
+    tags: Array.isArray(d.tags) ? [...new Set(d.tags.map(String))] : [],
+    createdAt: d.createdAt || new Date().toISOString(),
+    updatedAt: d.updatedAt || d.createdAt || new Date().toISOString(),
+  }));
+
+  const skills = {};
+  for (const [id, skill] of Object.entries(raw?.skills || {})) {
+    if (!skill || typeof skill !== 'object') continue;
+    skills[id] = {
+      synonyms: Array.isArray(skill.synonyms) ? skill.synonyms.map(String) : [],
+      group: SKILL_GROUPS[skill.group] ? skill.group : 'other',
+      icon: String(skill.icon || '🧩'),
+    };
+  }
+
+  // Связи: ключ «a|b» (идентификаторы по алфавиту) → число совместных упоминаний.
+  const skillLinks = {};
+  for (const [key, weight] of Object.entries(raw?.skillLinks || {})) {
+    if (key.includes('|') && Number.isFinite(weight) && weight > 0) {
+      skillLinks[key] = Math.round(weight);
+    }
+  }
+
   let schedule = raw?.schedule || null;
   if (!schedule || !Array.isArray(schedule.slots) || !schedule.date) schedule = null;
 
-  return { version: 1, topics, journal, schedule };
+  return { version: 2, topics, journal, diary, skills, skillLinks, schedule };
+}
+
+/**
+ * Миграция сохранённого состояния на текущую схему (TASKS-2, раздел 5).
+ * v1 → v2 (итерация «лог-дневник»): добавляются разделы diary, skills и
+ * skillLinks. Существующие данные — topics, schedule, journal — не меняются
+ * и не теряются. Ключ localStorage остаётся прежним ('study-kanban-state-v1'),
+ * поэтому данные первой итерации подхватываются автоматически при первом
+ * запуске новой версии; недостающие поля дозаполняет normalizeState, а при
+ * первом сохранении состояние целиком записывается уже в схеме v2.
+ */
+function migrateState(raw) {
+  if (!raw || typeof raw !== 'object') return raw;
+  if (!raw.version || raw.version < 2) {
+    console.info('Миграция хранилища: схема v1 → v2 (добавлены дневник и словарь навыков)');
+    raw.version = 2;
+  }
+  return raw;
 }
 
 /** Первый запуск: читаем сохранённое состояние или стартовый список тем. */
 async function loadInitialState() {
   const saved = storage.load();
   if (saved && Array.isArray(saved.topics) && saved.topics.length > 0) {
-    return normalizeState(saved);
+    return normalizeState(migrateState(saved));
   }
   // Данных в хранилище нет — загружаем стартовые темы из data/seed.json.
   try {
@@ -547,6 +633,356 @@ function setupJournalActions() {
   });
 }
 
+// --- Лог-дневник ---------------------------------------------------------------------
+
+function topicTitleById(topicId) {
+  const topic = state.topics.find((t) => t.id === topicId);
+  return topic ? topic.title : 'Тема удалена';
+}
+
+/** Полный словарь: базовый из data/skills.json + пользовательские навыки. */
+function fullSkills() {
+  return mergeSkills(baseSkills, state.skills);
+}
+
+/**
+ * Пересчитать связи навыков из всех записей дневника и сохранить в состояние.
+ * Полный пересчёт (а не инкремент) исключает расхождение счётчиков после
+ * редактирования и удаления записей; в дамп экспорта связи попадают отсюда.
+ */
+function refreshSkillLinks() {
+  state.skillLinks = computeSkillLinks(state.diary);
+}
+
+function topicHtml(topicId) {
+  if (!topicId) return '';
+  const topic = state.topics.find((t) => t.id === topicId);
+  const title = topicTitleById(topicId);
+  return topic?.url
+    ? `<a href="${escapeHtml(topic.url)}" target="_blank" rel="noopener noreferrer">📖 ${escapeHtml(title)}</a>`
+    : `📖 ${escapeHtml(title)}`;
+}
+
+function renderDiary() {
+  const list = $('#diary-list');
+  const query = $('#diary-search').value;
+  const entries = sortedDiary(filterDiary(state.diary, query));
+  $('#diary-count').textContent = `Записей: ${entries.length}`;
+
+  if (entries.length === 0) {
+    list.innerHTML = `<p class="empty-hint">${
+      query
+        ? 'Ничего не найдено — измените запрос.'
+        : 'Записей пока нет. Нажмите «Новая запись» — подтверждённые навыки оживят граф на вкладке «Портфолио».'
+    }</p>`;
+    return;
+  }
+
+  const skills = fullSkills();
+  list.innerHTML = entries
+    .map((entry) => {
+      const tags = (entry.tags || [])
+        .map((t) => {
+          const icon = skills[t]?.icon || '🧩';
+          return `<button class="tag-chip tag-chip--confirmed" data-action="diary-tag-filter" data-tag="${escapeHtml(t)}"
+                    type="button" title="Найти записи с тегом «${escapeHtml(t)}»">${escapeHtml(icon)} ${escapeHtml(t)}</button>`;
+        })
+        .join(' ');
+      return `
+        <article class="diary-entry" data-id="${escapeHtml(entry.id)}">
+          <div class="diary-entry__head">
+            <span class="diary-entry__date">${formatDateFull(entry.date)}</span>
+            <span class="diary-entry__topic">${topicHtml(entry.topicId)}</span>
+            <span class="diary-entry__actions">
+              <button class="icon-btn" data-action="diary-edit" data-id="${escapeHtml(entry.id)}"
+                      type="button" title="Редактировать запись" aria-label="Редактировать запись">✎</button>
+              <button class="icon-btn icon-btn--danger" data-action="diary-delete" data-id="${escapeHtml(entry.id)}"
+                      type="button" title="Удалить запись" aria-label="Удалить запись">✕</button>
+            </span>
+          </div>
+          <p class="diary-entry__text">${escapeHtml(entry.text)}</p>
+          ${tags ? `<div class="diary-entry__tags">${tags}</div>` : ''}
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function openDiaryDialog(entryId = null) {
+  editingEntryId = entryId;
+  const entry = entryId ? state.diary.find((e) => e.id === entryId) : null;
+  draftTags = new Set(entry?.tags || []);
+
+  $('#diary-dialog-title').textContent = entry ? 'Редактировать запись' : 'Новая запись';
+  $('#diary-date').value = entry ? entry.date : todayKey();
+  $('#diary-text').value = entry ? entry.text : '';
+  fillDiaryTopicSelect(entry?.topicId || '');
+  renderTagEditor();
+  $('#diary-dialog').showModal();
+  $('#diary-text').focus();
+}
+
+function closeDiaryDialog() {
+  $('#diary-dialog').close();
+}
+
+function fillDiaryTopicSelect(selectedId) {
+  const select = $('#diary-topic');
+  select.innerHTML =
+    '<option value="">Без темы</option>' +
+    state.topics
+      .map(
+        (t) =>
+          `<option value="${escapeHtml(t.id)}"${t.id === selectedId ? ' selected' : ''}>${escapeHtml(t.title)}</option>`
+      )
+      .join('');
+}
+
+/**
+ * Редактор тегов записи — механика «человек-в-цикле»: сверху подтверждённые
+ * теги (клик по ✕ снимает), ниже предложения, найденные в тексте по словарю
+ * (клик подтверждает). Тег попадает в запись только после подтверждения —
+ * автодобавление запрещено (TASKS-2, раздел 2).
+ */
+function renderTagEditor() {
+  const skills = fullSkills();
+  const text = $('#diary-text').value;
+  const confirmed = [...draftTags].sort();
+  const candidates = findSkillsInText(text, skills).filter((id) => !draftTags.has(id));
+
+  const confirmedHtml = confirmed
+    .map((id) => {
+      const icon = skills[id]?.icon || '🧩';
+      return `<span class="tag-chip tag-chip--confirmed">${escapeHtml(icon)} ${escapeHtml(id)}
+        <button class="tag-chip__remove" data-action="diary-tag-remove" data-tag="${escapeHtml(id)}"
+                type="button" title="Снять тег" aria-label="Снять тег ${escapeHtml(id)}">✕</button>
+      </span>`;
+    })
+    .join('');
+
+  const suggestedHtml = candidates
+    .map((id) => {
+      const icon = skills[id]?.icon || '🧩';
+      return `<button class="tag-chip tag-chip--suggest" data-action="diary-tag-confirm" data-tag="${escapeHtml(id)}"
+                type="button" title="Подтвердить навык">${escapeHtml(icon)} ${escapeHtml(id)} ＋</button>`;
+    })
+    .join('');
+
+  $('#diary-tags').innerHTML =
+    `<span class="field__label">Подтверждённые теги</span>
+     <div class="tag-row">${confirmedHtml || '<span class="hint-inline">пока нет</span>'}</div>
+     <span class="field__label">Найдены в тексте — подтвердите кликом</span>
+     <div class="tag-row">${suggestedHtml || '<span class="hint-inline">совпадений нет</span>'}</div>`;
+}
+
+function handleDiaryFormSubmit(event) {
+  event.preventDefault();
+  const text = $('#diary-text').value.trim();
+  const date = $('#diary-date').value;
+  if (!text) {
+    showToast('Опишите, что прошли и что поняли', true);
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    showToast('Укажите корректную дату записи', true);
+    return;
+  }
+  const now = new Date().toISOString();
+  if (editingEntryId) {
+    const entry = state.diary.find((e) => e.id === editingEntryId);
+    if (entry) {
+      entry.date = date;
+      entry.text = text;
+      entry.topicId = $('#diary-topic').value || null;
+      entry.tags = [...draftTags];
+      entry.updatedAt = now;
+    }
+    showToast('Запись обновлена');
+  } else {
+    state.diary.push({
+      id: uid(),
+      date,
+      text,
+      topicId: $('#diary-topic').value || null,
+      tags: [...draftTags],
+      createdAt: now,
+      updatedAt: now,
+    });
+    showToast('Запись добавлена');
+  }
+  refreshSkillLinks();
+  persist();
+  closeDiaryDialog();
+  renderAll();
+}
+
+function deleteDiaryEntry(id) {
+  const entry = state.diary.find((e) => e.id === id);
+  if (!entry) return;
+  if (!confirm('Удалить запись дневника?')) return;
+  state.diary = state.diary.filter((e) => e.id !== id);
+  refreshSkillLinks();
+  persist();
+  renderAll();
+  showToast('Запись удалена');
+}
+
+// --- Добавление навыка в словарь из интерфейса -----------------------------------------
+
+function openSkillDialog() {
+  $('#skill-name').value = '';
+  $('#skill-icon').value = '🧩';
+  $('#skill-group').value = 'other';
+  $('#skill-dialog').showModal();
+  $('#skill-name').focus();
+}
+
+function handleSkillFormSubmit(event) {
+  event.preventDefault();
+  const name = $('#skill-name').value.trim();
+  if (!name) {
+    showToast('Укажите название навыка', true);
+    return;
+  }
+  const id = makeSkillId(name, new Set([...Object.keys(baseSkills), ...Object.keys(state.skills)]));
+  state.skills[id] = {
+    synonyms: [name], // название как синоним: текст с ним сразу находит навык
+    group: $('#skill-group').value,
+    icon: $('#skill-icon').value.trim() || '🧩',
+  };
+  persist();
+  $('#skill-dialog').close();
+  renderTagEditor(); // новый навык сразу участвует в подсказках
+  showToast(`Навык «${name}» добавлен в словарь`);
+}
+
+// --- Портфолио -------------------------------------------------------------------------
+
+function renderPortfolioSummary() {
+  const summary = buildPortfolioSummary(fullSkills(), state.diary, state.skillLinks);
+  const top = summary.top5
+    .map((item) => `<li>${escapeHtml(item.icon)} ${escapeHtml(item.id)} — ${item.count}</li>`)
+    .join('');
+  $('#portfolio-summary').innerHTML = `
+    <div class="summary-card summary-card--wide">
+      <h3>Топ-5 навыков</h3>
+      ${top ? `<ol class="top-list">${top}</ol>` : '<p class="hint-inline">пока нет подтверждённых навыков</p>'}
+    </div>
+    <div class="summary-card"><h3>Записей дневника</h3><p class="summary-number">${summary.entriesCount}</p></div>
+    <div class="summary-card"><h3>Связей навыков</h3><p class="summary-number">${summary.linksCount}</p></div>
+    <div class="summary-card"><h3>Навыков в дневнике</h3><p class="summary-number">${summary.skillsCount}</p></div>
+  `;
+}
+
+/**
+ * Отрисовать вкладку «Портфолио». Граф требует Cytoscape.js с CDN: библиотека
+ * грузится лениво при первом открытии вкладки; при недоступности CDN показываем
+ * ошибку в этой вкладке, а остальное приложение продолжает работать.
+ */
+async function renderPortfolio() {
+  const container = $('#portfolio-graph');
+  const errorBox = $('#portfolio-error');
+  errorBox.hidden = true;
+  if (graphHandle) {
+    graphHandle.destroy(); // прежний экземпляр графа: обработчики и DOM внутрь
+    graphHandle = null;
+  }
+
+  renderPortfolioSummary();
+
+  const counts = computeSkillCounts(state.diary);
+  if (Object.keys(counts).length === 0) {
+    container.innerHTML =
+      '<p class="empty-hint">Заполните дневник, и здесь появится ваш граф навыков</p>';
+    return;
+  }
+
+  try {
+    await loadCytoscape();
+  } catch (err) {
+    console.error(err);
+    errorBox.textContent =
+      'Не удалось загрузить библиотеку графа (Cytoscape.js с CDN). Проверьте подключение к интернету — остальное приложение работает без неё.';
+    errorBox.hidden = false;
+    return;
+  }
+
+  const { nodes, edges } = buildGraphElements(fullSkills(), state.skillLinks, counts);
+  container.innerHTML = '';
+  graphHandle = renderSkillGraph(container, { nodes, edges });
+}
+
+function exportPortfolio() {
+  downloadTextFile(
+    buildPortfolioMarkdown({
+      skills: fullSkills(),
+      entries: state.diary,
+      links: state.skillLinks,
+      generatedAt: new Date(),
+    }),
+    'PORTFOLIO.md',
+    'text/markdown;charset=utf-8'
+  );
+  showToast('PORTFOLIO.md скачан');
+}
+
+function setupDiaryActions() {
+  $('#add-entry-btn').addEventListener('click', () => openDiaryDialog(null));
+  $('#diary-csv-btn').addEventListener('click', () => {
+    if (state.diary.length === 0) {
+      showToast('Дневник пуст — выгружать нечего', true);
+      return;
+    }
+    downloadTextFile(buildDiaryCsv(state.diary, topicTitleById), `diary-${todayKey()}.csv`, 'text/csv;charset=utf-8');
+    showToast('CSV дневника скачан');
+  });
+  $('#diary-search').addEventListener('input', renderDiary);
+
+  $('#diary-list').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const { action, id, tag } = button.dataset;
+    if (action === 'diary-edit') openDiaryDialog(id);
+    else if (action === 'diary-delete') deleteDiaryEntry(id);
+    else if (action === 'diary-tag-filter') {
+      // Клик по тегу в списке записей подставляет его в поиск.
+      $('#diary-search').value = tag;
+      renderDiary();
+    }
+  });
+
+  $('#diary-form').addEventListener('submit', handleDiaryFormSubmit);
+  $('#diary-cancel').addEventListener('click', closeDiaryDialog);
+  $('#diary-tags').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const tag = button.dataset.tag;
+    if (button.dataset.action === 'diary-tag-confirm') draftTags.add(tag);
+    else if (button.dataset.action === 'diary-tag-remove') draftTags.delete(tag);
+    renderTagEditor();
+  });
+  // Пересканирование текста на подсказки с debounce — редактор тегов
+  // не перерисовывается на каждый вводимый символ.
+  $('#diary-text').addEventListener('input', debounce(renderTagEditor, 250));
+
+  $('#add-skill-btn').addEventListener('click', openSkillDialog);
+  $('#skill-form').addEventListener('submit', handleSkillFormSubmit);
+  $('#skill-cancel').addEventListener('click', () => $('#skill-dialog').close());
+}
+
+function setupPortfolioActions() {
+  $('#portfolio-export-btn').addEventListener('click', exportPortfolio);
+}
+
+/** Задержка вызова: используется для подсказок тегов при вводе текста. */
+function debounce(fn, ms) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), ms);
+  };
+}
+
 // --- Экспорт / импорт всей базы -------------------------------------------------------
 
 function exportJson() {
@@ -605,9 +1041,11 @@ function switchTab(tab) {
     el.hidden = el.id !== `tab-${tab}`;
   });
   // Перерисовываем активную вкладку: у расписания бейдж «Перенос» зависит
-  // от текущего времени.
+  // от текущего времени, у портфолио граф строится по актуальным данным.
   if (tab === 'schedule') renderSchedule();
   if (tab === 'journal') renderJournal();
+  if (tab === 'diary') renderDiary();
+  if (tab === 'portfolio') renderPortfolio();
 }
 
 // --- Общая перерисовка и инициализация ------------------------------------------------------
@@ -616,6 +1054,7 @@ function renderAll() {
   renderBoard();
   renderSchedule();
   renderJournal();
+  renderDiary();
 }
 
 async function init() {
@@ -624,12 +1063,19 @@ async function init() {
   }
 
   state = await loadInitialState();
+  baseSkills = await loadBaseSkills();
+  // Фиксируем миграцию сразу после первого запуска новой версии: на диске
+  // должна оказаться схема v2 (с дозаполненными дневником, навыками и связями),
+  // а не только состояние вкладки в памяти.
+  if (storage.load()?.version !== 2) persist();
 
   initTheme();
   setupBoardActions();
   setupBoardDnd();
   setupScheduleActions();
   setupJournalActions();
+  setupDiaryActions();
+  setupPortfolioActions();
 
   document.querySelectorAll('.tab').forEach((el) => {
     el.addEventListener('click', () => switchTab(el.dataset.tab));
