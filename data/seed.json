@@ -1,0 +1,74 @@
+{
+  "topics": [
+    {
+      "id": "topic-01",
+      "title": "Фундаментальное машинное обучение",
+      "url": "https://stepik.org",
+      "priority": "A",
+      "status": "in_progress"
+    },
+    {
+      "id": "topic-02",
+      "title": "Roadmap по машинному обучению",
+      "url": "https://github.com",
+      "priority": "A",
+      "status": "in_progress"
+    },
+    {
+      "id": "topic-03",
+      "title": "Apache Superset",
+      "url": "https://www.youtube.com",
+      "priority": "A",
+      "status": "in_progress"
+    },
+    {
+      "id": "topic-04",
+      "title": "SQL: книги + курсы",
+      "url": null,
+      "priority": "A",
+      "status": "not_started"
+    },
+    {
+      "id": "topic-05",
+      "title": "Power BI + Excel: дашборды и презентации",
+      "url": null,
+      "priority": "B",
+      "status": "in_progress"
+    },
+    {
+      "id": "topic-06",
+      "title": "Чтение технической литературы",
+      "url": null,
+      "priority": "B",
+      "status": "not_started"
+    },
+    {
+      "id": "topic-07",
+      "title": "Практические заметки и решения задач по математическим основам ML + доп. примеры",
+      "url": "https://github.com",
+      "priority": "C",
+      "status": "not_started"
+    },
+    {
+      "id": "topic-08",
+      "title": "Demand forecasting + ABC analysis + scenario analysis на реальных данных ритейла",
+      "url": "https://github.com",
+      "priority": "C",
+      "status": "in_progress"
+    },
+    {
+      "id": "topic-09",
+      "title": "Теория вероятностей и статистика",
+      "url": "https://www.khanacademy.org",
+      "priority": "C",
+      "status": "not_started"
+    },
+    {
+      "id": "topic-10",
+      "title": "Гипотезы и метрики",
+      "url": "https://stepik.org",
+      "priority": "C",
+      "status": "done"
+    }
+  ]
+}
