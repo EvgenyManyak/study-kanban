@@ -1,0 +1,107 @@
+{
+  "python": {
+    "synonyms": ["питон", "py"],
+    "group": "languages",
+    "icon": "🐍"
+  },
+  "pandas": {
+    "synonyms": [],
+    "group": "languages",
+    "icon": "🐼"
+  },
+  "numpy": {
+    "synonyms": ["нампай"],
+    "group": "languages",
+    "icon": "🧮"
+  },
+  "sql": {
+    "synonyms": ["скуэль"],
+    "group": "databases",
+    "icon": "🗄️"
+  },
+  "postgresql": {
+    "synonyms": ["постгрес", "postgres"],
+    "group": "databases",
+    "icon": "🐘"
+  },
+  "clickhouse": {
+    "synonyms": ["кликхаус"],
+    "group": "databases",
+    "icon": "⚡"
+  },
+  "ml": {
+    "synonyms": ["машинное обучение", "machine learning"],
+    "group": "ml",
+    "icon": "🤖"
+  },
+  "forecasting": {
+    "synonyms": ["прогнозирование", "прогноз"],
+    "group": "ml",
+    "icon": "📉"
+  },
+  "hypothesis-testing": {
+    "synonyms": ["гипотезы", "a/b тесты", "метрики"],
+    "group": "ml",
+    "icon": "🧪"
+  },
+  "superset": {
+    "synonyms": ["apache superset"],
+    "group": "bi",
+    "icon": "🦅"
+  },
+  "powerbi": {
+    "synonyms": ["power bi", "пауэр би"],
+    "group": "bi",
+    "icon": "📊"
+  },
+  "excel": {
+    "synonyms": ["эксель"],
+    "group": "bi",
+    "icon": "📈"
+  },
+  "dashboards": {
+    "synonyms": ["дашборды", "дашборд"],
+    "group": "bi",
+    "icon": "🖥️"
+  },
+  "abc-analysis": {
+    "synonyms": ["abc анализ", "abc-анализ"],
+    "group": "bi",
+    "icon": "🧾"
+  },
+  "statistics": {
+    "synonyms": ["статистика", "стат-анализ"],
+    "group": "math",
+    "icon": "📐"
+  },
+  "probability": {
+    "synonyms": ["теория вероятностей", "вероятности"],
+    "group": "math",
+    "icon": "🎲"
+  },
+  "linear-algebra": {
+    "synonyms": ["линейная алгебра", "матрицы"],
+    "group": "math",
+    "icon": "🔢"
+  },
+  "math": {
+    "synonyms": ["математика"],
+    "group": "math",
+    "icon": "➗"
+  },
+  "reading": {
+    "synonyms": ["техническая литература", "чтение"],
+    "group": "other",
+    "icon": "📚"
+  },
+  "git": {
+    "synonyms": ["гит"],
+    "group": "other",
+    "icon": "🌿"
+  },
+  "english": {
+    "synonyms": ["английский"],
+    "group": "other",
+    "icon": "🇬🇧"
+  }
+}
