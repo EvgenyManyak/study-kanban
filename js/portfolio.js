@@ -18,7 +18,8 @@ import { formatDateFull, todayKey } from './scheduler.js';
 
 /**
  * Сводка портфолио: сколько навыков подтверждено в дневнике, сколько записей,
- * сколько связей, топ-5 навыков по числу записей с их главными связями.
+ * сколько связей, список навыков по убыванию числа записей (all) и топ-5
+ * для PORTFOLIO.md — с их главными связями.
  */
 export function buildPortfolioSummary(skills, entries, links) {
   const counts = {};
@@ -29,28 +30,38 @@ export function buildPortfolioSummary(skills, entries, links) {
   }
   const linkEntries = Object.entries(links || {});
 
-  const top5 = Object.entries(counts)
+  const describeSkill = (id, count) => {
+    // Основные связи навыка — пары, где он участвует, по убыванию веса.
+    const ownLinks = linkEntries
+      .filter(([key]) => key.split('|').includes(id))
+      .map(([key, weight]) => {
+        const [a, b] = key.split('|');
+        return { other: a === id ? b : a, weight };
+      })
+      .sort((x, y) => y.weight - x.weight)
+      .slice(0, 3);
+    const skill = skills[id] || { icon: '🧩', group: 'other' };
+    return {
+      id,
+      count,
+      // Человекочитаемое название — для подписей и тултипов.
+      name: skill.name || id,
+      icon: skill.icon,
+      group: skill.group,
+      links: ownLinks,
+    };
+  };
+
+  const all = Object.entries(counts)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 5)
-    .map(([id, count]) => {
-      // Основные связи навыка — пары, где он участвует, по убыванию веса.
-      const ownLinks = linkEntries
-        .filter(([key]) => key.split('|').includes(id))
-        .map(([key, weight]) => {
-          const [a, b] = key.split('|');
-          return { other: a === id ? b : a, weight };
-        })
-        .sort((x, y) => y.weight - x.weight)
-        .slice(0, 3);
-      const skill = skills[id] || { icon: '🧩', group: 'other' };
-      return { id, count, icon: skill.icon, group: skill.group, links: ownLinks };
-    });
+    .map(([id, count]) => describeSkill(id, count));
 
   return {
     skillsCount: Object.keys(counts).length,
     entriesCount: (entries || []).length,
     linksCount: linkEntries.length,
-    top5,
+    all,
+    top5: all.slice(0, 5),
   };
 }
 
