@@ -33,6 +33,7 @@ import {
   computeSkillLinks,
   computeSkillCounts,
   makeSkillId,
+  mergeSkillDictionary,
 } from './skills.js';
 import {
   sortedDiary,
@@ -152,6 +153,7 @@ function normalizeState(raw) {
   for (const [id, skill] of Object.entries(raw?.skills || {})) {
     if (!skill || typeof skill !== 'object') continue;
     skills[id] = {
+      name: skill.name ? String(skill.name) : id,
       synonyms: Array.isArray(skill.synonyms) ? skill.synonyms.map(String) : [],
       group: SKILL_GROUPS[skill.group] ? skill.group : 'other',
       icon: String(skill.icon || '🧩'),
@@ -681,11 +683,13 @@ function renderDiary() {
   const skills = fullSkills();
   list.innerHTML = entries
     .map((entry) => {
+      // Хештеги навыков под текстом: id навыка без пробелов и кириллицы,
+      // русское название — в тултипе; клик фильтрует дневник по тегу.
       const tags = (entry.tags || [])
         .map((t) => {
-          const icon = skills[t]?.icon || '🧩';
-          return `<button class="tag-chip tag-chip--confirmed" data-action="diary-tag-filter" data-tag="${escapeHtml(t)}"
-                    type="button" title="Найти записи с тегом «${escapeHtml(t)}»">${escapeHtml(icon)} ${escapeHtml(t)}</button>`;
+          const name = skills[t]?.name || t;
+          return `<button class="tag-hashtag" data-action="diary-tag-filter" data-tag="${escapeHtml(t)}"
+                    type="button" title="Навык: ${escapeHtml(name)} — найти записи с этим тегом">#${escapeHtml(t)}</button>`;
         })
         .join(' ');
       return `
@@ -831,6 +835,7 @@ function deleteDiaryEntry(id) {
 
 function openSkillDialog() {
   $('#skill-name').value = '';
+  $('#skill-synonyms').value = '';
   $('#skill-icon').value = '🧩';
   $('#skill-group').value = 'other';
   $('#skill-dialog').showModal();
@@ -844,9 +849,16 @@ function handleSkillFormSubmit(event) {
     showToast('Укажите название навыка', true);
     return;
   }
+  // Синонимы из поля через запятую + само название: так формы слова
+  // («матанализ» и «математический анализ») распознаются в тексте записи.
+  const synonyms = [
+    name,
+    ...$('#skill-synonyms').value.split(',').map((s) => s.trim()).filter(Boolean),
+  ];
   const id = makeSkillId(name, new Set([...Object.keys(baseSkills), ...Object.keys(state.skills)]));
   state.skills[id] = {
-    synonyms: [name], // название как синоним: текст с ним сразу находит навык
+    name,
+    synonyms: [...new Set(synonyms)],
     group: $('#skill-group').value,
     icon: $('#skill-icon').value.trim() || '🧩',
   };
@@ -856,17 +868,59 @@ function handleSkillFormSubmit(event) {
   showToast(`Навык «${name}» добавлен в словарь`);
 }
 
+// --- Слияние localStorage-навыков в файл словаря ---------------------------------------
+
+/**
+ * «Слить в словарь»: пользовательские навыки объединяются с содержимым
+ * data/skills.json; дубликаты (по id, названию или синониму) пропускаются —
+ * приоритет у файла. Результат показывается как готовое содержимое файла
+ * skills.json, которое можно скачать и положить в репозиторий.
+ */
+function openMergeDialog() {
+  const { merged, skippedIds } = mergeSkillDictionary(baseSkills, state.skills);
+  const json = JSON.stringify(merged, null, 2);
+  $('#merge-preview').textContent = json;
+
+  const customCount = Object.keys(state.skills).length;
+  $('#merge-note').textContent = skippedIds.length
+    ? `Пропущены дубликаты из localStorage: ${skippedIds.join(', ')} — такие навыки уже есть в файле словаря. ` +
+      'После замены файла в репозитории их можно безопасно очистить из localStorage: приоритет у файла.'
+    : customCount
+      ? `Все ${customCount} пользовательских навыков войдут в файл. После замены файла в репозитории ` +
+        'их копии в localStorage можно безопасно очистить: приоритет у файла.'
+      : 'Пользовательских навыков в localStorage нет — файл не изменится.';
+
+  $('#merge-dialog').showModal();
+}
+
+function downloadMergedSkills() {
+  downloadTextFile($('#merge-preview').textContent, 'skills.json', 'application/json');
+  showToast('skills.json скачан — положите его в репозиторий вместо data/skills.json');
+}
+
 // --- Портфолио -------------------------------------------------------------------------
 
 function renderPortfolioSummary() {
   const summary = buildPortfolioSummary(fullSkills(), state.diary, state.skillLinks);
-  const top = summary.top5
-    .map((item) => `<li>${escapeHtml(item.icon)} ${escapeHtml(item.id)} — ${item.count}</li>`)
+  // Горизонтальная гистограмма: длина бара пропорциональна числу упоминаний,
+  // максимум (топ-1) — 100%. Показываем все навыки: контейнер прокручивается,
+  // если строки не помещаются.
+  const max = summary.all[0]?.count || 1;
+  const rows = summary.all
+    .map((item) => {
+      const width = Math.max(6, Math.round((item.count / max) * 100));
+      return `
+        <div class="skill-bar-row">
+          <span class="skill-bar-row__label" title="${escapeHtml(item.name)}">${escapeHtml(item.icon)} ${escapeHtml(item.name)}</span>
+          <span class="skill-bar"><span class="skill-bar__fill" style="width:${width}%"></span></span>
+          <span class="skill-bar-row__count">${item.count}</span>
+        </div>`;
+    })
     .join('');
   $('#portfolio-summary').innerHTML = `
     <div class="summary-card summary-card--wide">
-      <h3>Топ-5 навыков</h3>
-      ${top ? `<ol class="top-list">${top}</ol>` : '<p class="hint-inline">пока нет подтверждённых навыков</p>'}
+      <h3>Навыки</h3>
+      ${rows ? `<div class="skill-bars">${rows}</div>` : '<p class="hint-inline">пока нет подтверждённых навыков</p>'}
     </div>
     <div class="summary-card"><h3>Записей дневника</h3><p class="summary-number">${summary.entriesCount}</p></div>
     <div class="summary-card"><h3>Связей навыков</h3><p class="summary-number">${summary.linksCount}</p></div>
@@ -961,13 +1015,19 @@ function setupDiaryActions() {
     else if (button.dataset.action === 'diary-tag-remove') draftTags.delete(tag);
     renderTagEditor();
   });
-  // Пересканирование текста на подсказки с debounce — редактор тегов
-  // не перерисовывается на каждый вводимый символ.
+  // Пересканирование текста на подсказки: 'input' покрывает набор с клавиатуры
+  // и вставку, 'paste' плюс таймаут гарантируют мгновенный пересчёт сразу
+  // после вставки длинного текста (до срабатывания debounce).
   $('#diary-text').addEventListener('input', debounce(renderTagEditor, 250));
+  $('#diary-text').addEventListener('paste', () => setTimeout(renderTagEditor, 0));
 
   $('#add-skill-btn').addEventListener('click', openSkillDialog);
   $('#skill-form').addEventListener('submit', handleSkillFormSubmit);
   $('#skill-cancel').addEventListener('click', () => $('#skill-dialog').close());
+
+  $('#merge-btn').addEventListener('click', openMergeDialog);
+  $('#merge-cancel').addEventListener('click', () => $('#merge-dialog').close());
+  $('#merge-download-btn').addEventListener('click', downloadMergedSkills);
 }
 
 function setupPortfolioActions() {
