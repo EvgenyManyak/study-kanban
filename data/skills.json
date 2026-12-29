@@ -1,105 +1,132 @@
 {
   "python": {
+    "name": "Python",
     "synonyms": ["питон", "py"],
     "group": "languages",
     "icon": "🐍"
   },
   "pandas": {
+    "name": "Pandas",
     "synonyms": [],
     "group": "languages",
     "icon": "🐼"
   },
   "numpy": {
+    "name": "NumPy",
     "synonyms": ["нампай"],
     "group": "languages",
     "icon": "🧮"
   },
   "sql": {
+    "name": "SQL",
     "synonyms": ["скуэль"],
     "group": "databases",
     "icon": "🗄️"
   },
   "postgresql": {
+    "name": "PostgreSQL",
     "synonyms": ["постгрес", "postgres"],
     "group": "databases",
     "icon": "🐘"
   },
   "clickhouse": {
+    "name": "ClickHouse",
     "synonyms": ["кликхаус"],
     "group": "databases",
     "icon": "⚡"
   },
   "ml": {
+    "name": "Machine Learning",
     "synonyms": ["машинное обучение", "machine learning"],
     "group": "ml",
     "icon": "🤖"
   },
   "forecasting": {
+    "name": "Прогнозирование",
     "synonyms": ["прогнозирование", "прогноз"],
     "group": "ml",
     "icon": "📉"
   },
   "hypothesis-testing": {
+    "name": "Гипотезы и метрики",
     "synonyms": ["гипотезы", "a/b тесты", "метрики"],
     "group": "ml",
     "icon": "🧪"
   },
   "superset": {
+    "name": "Apache Superset",
     "synonyms": ["apache superset"],
     "group": "bi",
     "icon": "🦅"
   },
   "powerbi": {
+    "name": "Power BI",
     "synonyms": ["power bi", "пауэр би"],
     "group": "bi",
     "icon": "📊"
   },
   "excel": {
+    "name": "Excel",
     "synonyms": ["эксель"],
     "group": "bi",
     "icon": "📈"
   },
   "dashboards": {
+    "name": "Дашборды",
     "synonyms": ["дашборды", "дашборд"],
     "group": "bi",
     "icon": "🖥️"
   },
   "abc-analysis": {
+    "name": "ABC-анализ",
     "synonyms": ["abc анализ", "abc-анализ"],
     "group": "bi",
     "icon": "🧾"
   },
   "statistics": {
+    "name": "Статистика",
     "synonyms": ["статистика", "стат-анализ"],
     "group": "math",
     "icon": "📐"
   },
   "probability": {
+    "name": "Теория вероятностей",
     "synonyms": ["теория вероятностей", "вероятности"],
     "group": "math",
     "icon": "🎲"
   },
   "linear-algebra": {
+    "name": "Линейная алгебра",
     "synonyms": ["линейная алгебра", "матрицы"],
     "group": "math",
     "icon": "🔢"
   },
   "math": {
+    "name": "Математика",
     "synonyms": ["математика"],
     "group": "math",
     "icon": "➗"
   },
+  "math_analiz": {
+    "name": "Математический анализ",
+    "synonyms": ["матанализ", "математический анализ"],
+    "group": "math",
+    "icon": "∫"
+  },
   "reading": {
+    "name": "Чтение технической литературы",
     "synonyms": ["техническая литература", "чтение"],
     "group": "other",
     "icon": "📚"
   },
   "git": {
+    "name": "Git",
     "synonyms": ["гит"],
     "group": "other",
     "icon": "🌿"
   },
   "english": {
+    "name": "Английский язык",
     "synonyms": ["английский"],
     "group": "other",
     "icon": "🇬🇧"
