@@ -43,7 +43,8 @@ export function filterDiary(entries, query) {
 /**
  * CSV дневника — та же логика, что и в журнале занятий: разделитель «;»,
  * экранирование через csvCell, BOM для Excel. Колонки: Дата;Тема;Теги;Текст.
- * Теги перечисляются через запятую; тема — название привязанной темы доски.
+ * Теги выводятся в формате хештегов карточки («#math #math_analiz»);
+ * тема — название привязанной темы доски.
  */
 export function buildDiaryCsv(entries, topicTitleById) {
   const header = ['Дата', 'Тема', 'Теги', 'Текст'];
@@ -53,7 +54,7 @@ export function buildDiaryCsv(entries, topicTitleById) {
       [
         entry.date ? formatDateFull(entry.date) : '',
         entry.topicId ? topicTitleById(entry.topicId) : '',
-        (entry.tags || []).join(', '),
+        (entry.tags || []).map((t) => `#${t}`).join(' '),
         String(entry.text || ''),
       ]
         .map(csvCell)
