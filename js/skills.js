@@ -49,6 +49,8 @@ export async function loadBaseSkills() {
 /**
  * Полный словарь = базовый (data/skills.json) + пользовательские навыки,
  * добавленные из интерфейса и хранящиеся в localStorage (state.skills).
+ * localStorage — надстройка поверх файла: конфликты по id разрешаются
+ * в пользу localStorage.
  */
 export function mergeSkills(base, custom) {
   return { ...base, ...custom };
@@ -63,9 +65,10 @@ export function mergeSkills(base, custom) {
  *
  * 1. Точное вхождение кандидата (в том числе многословного, например
  *    «машинное обучение» или «abc-анализ») с не-буквенными символами
- *    по краям — проверка через Unicode-класс букв \\p{L}.
+ *    по краям — проверка через Unicode-класс букв \\p{L}. Сравнение
+ *    регистронезависимое: текст и кандидаты приводятся к нижнему регистру.
  * 2. Фазз-префикс для русских словоформ по последнему слову кандидата:
- *    «статистика»→«статистику», «гипотезы»→«гипотеза», «прогноз»→«прогнозирование».
+ *    «статистика»→«статистику», «гипотезы»→«гипотеза», «матанализ»→«матанализу».
  *    Слово текста и кандидат должны начинаться одинаково и расходиться
  *    не более чем на 2 символа (окончание). Фазз разрешён только хвостам
  *    длиной ≥ 4, чтобы короткие «py», «sql», «ml» не давали ложных
@@ -161,16 +164,34 @@ export function computeSkillCounts(entries) {
 }
 
 /**
- * Идентификатор нового навыка из названия: строчные буквы, пробелы и
- * лишние символы → дефис. Если такой id уже занят — добавляется суффикс.
- * Дефис вместо пробела сохраняет URL-безопасность ключа связи.
+ * Транслитерация кириллицы в латиницу — для идентификаторов навыков.
+ * Хештеги в дневнике строятся из id, поэтому id должен быть без пробелов
+ * и кириллицы: «Математический анализ» → «matematicheskiy-analiz».
+ */
+const RU_TO_LAT = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z',
+  и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
+  с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh',
+  щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+};
+
+export function transliterate(str) {
+  return String(str || '')
+    .toLowerCase()
+    .split('')
+    .map((ch) => RU_TO_LAT[ch] ?? ch)
+    .join('');
+}
+
+/**
+ * Идентификатор нового навыка из названия: транслитерация в латиницу,
+ * пробелы и подчёркивания → дефис, прочие символы отбрасываются.
+ * Если такой id уже занят — добавляется суффикс.
  */
 export function makeSkillId(name, existingIds) {
-  const base = String(name || '')
-    .trim()
-    .toLowerCase()
+  const base = transliterate(name)
     .replace(/[\s_]+/g, '-')
-    .replace(/[^\p{L}\p{N}-]/gu, '')
+    .replace(/[^a-z0-9-]/g, '')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '') || 'skill';
   let id = base;
@@ -180,4 +201,42 @@ export function makeSkillId(name, existingIds) {
     n += 1;
   }
   return id;
+}
+
+/**
+ * Слияние пользовательских навыков (localStorage) с содержимым файла
+ * data/skills.json — для кнопки «Слить в словарь».
+ *
+ * Приоритет у файла: существующие записи не изменяются. Дубликаты
+ * распознаются по id, названию или любому синониму без учёта регистра.
+ * Возвращает готовое содержимое файла (merged) и список пропущенных
+ * дубликатов из localStorage (skippedIds) — их после слияния можно
+ * безопасно очистить.
+ */
+export function mergeSkillDictionary(base, custom) {
+  const merged = { ...base };
+  const skippedIds = [];
+
+  // Индекс занятых имён: id, названия и синонимы базовых навыков.
+  const known = new Set();
+  const collect = (id, skill) => {
+    known.add(String(id).toLowerCase());
+    if (skill?.name) known.add(String(skill.name).toLowerCase());
+    (skill?.synonyms || []).forEach((s) => known.add(String(s).toLowerCase()));
+  };
+  for (const [id, skill] of Object.entries(base || {})) collect(id, skill);
+
+  for (const [id, skill] of Object.entries(custom || {})) {
+    const keys = [id, skill?.name, ...(skill?.synonyms || [])]
+      .filter(Boolean)
+      .map((x) => String(x).toLowerCase());
+    if (keys.some((k) => known.has(k))) {
+      skippedIds.push(id);
+      continue;
+    }
+    merged[id] = { ...skill };
+    keys.forEach((k) => known.add(k));
+  }
+
+  return { merged, skippedIds };
 }
