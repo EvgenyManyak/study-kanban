@@ -618,6 +618,22 @@ body {
   flex-wrap: wrap;
 }
 
+/* Хештег навыка под текстом записи: id без пробелов и кириллицы,
+   русское название — в тултипе; клик фильтрует дневник по тегу. */
+.tag-hashtag {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.tag-hashtag:hover {
+  text-decoration: underline;
+}
+
 .tag-editor {
   display: flex;
   flex-direction: column;
@@ -736,6 +752,64 @@ body {
 .top-list {
   margin: 0;
   padding-left: 20px;
+}
+
+/* Гистограмма навыков: прокручивается, если строк больше, чем влезает. */
+.skill-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.skill-bar-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 40%) 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.skill-bar-row__label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+
+.skill-bar {
+  height: 10px;
+  background: var(--surface-alt);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.skill-bar__fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.skill-bar-row__count {
+  min-width: 2ch;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Предпросмотр словаря перед скачиванием. */
+.merge-preview {
+  max-height: 320px;
+  overflow: auto;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  white-space: pre;
 }
 
 /* --- Диалог, тост ------------------------------------------------------------ */
