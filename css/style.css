@@ -618,8 +618,8 @@ body {
   flex-wrap: wrap;
 }
 
-/* Хештег навыка под текстом записи: id без пробелов и кириллицы,
-   русское название — в тултипе; клик фильтрует дневник по тегу. */
+/* Хештег навыка под текстом записи: единый стиль (последний сегмент
+   таксономии), русское название — в тултипе; клик фильтрует дневник. */
 .tag-hashtag {
   border: none;
   background: transparent;
@@ -718,7 +718,7 @@ body {
 
 .portfolio-summary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 14px;
 }
@@ -732,6 +732,10 @@ body {
 
 .summary-card--wide {
   grid-column: span 2;
+}
+
+.summary-card--full {
+  grid-column: 1 / -1;
 }
 
 .summary-card h3 {
@@ -793,10 +797,70 @@ body {
 }
 
 .skill-bar-row__count {
-  min-width: 2ch;
+  min-width: 4ch;
   text-align: right;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+/* Мастер-детейл «Навыки по группам»: слева группы, справа диаграмма. */
+.group-explorer {
+  grid-column: 1 / -1;
+}
+
+.group-explorer__layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.group-explorer__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.group-pill:hover {
+  border-color: var(--accent);
+}
+
+.group-pill--active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.group-pill__share {
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.group-pill--active .group-pill__share {
+  background: var(--surface);
+}
+
+.group-diagram {
+  height: 380px;
 }
 
 /* Предпросмотр словаря перед скачиванием. */
@@ -921,15 +985,21 @@ body {
     overflow-x: auto;
   }
 
-  .portfolio-graph {
-    height: 360px;
+  .portfolio-graph,
+  .group-diagram {
+    height: 320px;
   }
 
   .portfolio-summary {
     grid-template-columns: 1fr;
   }
 
-  .summary-card--wide {
+  .summary-card--wide,
+  .summary-card--full {
     grid-column: auto;
+  }
+
+  .group-explorer__layout {
+    grid-template-columns: 1fr;
   }
 }
