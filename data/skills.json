@@ -1,134 +1,457 @@
 {
   "python": {
     "name": "Python",
+    "group": "tools",
+    "icon": "🐍",
     "synonyms": ["питон", "py"],
-    "group": "languages",
-    "icon": "🐍"
+    "triggers": ["python", "питон", "py", "python3"]
   },
   "pandas": {
     "name": "Pandas",
+    "group": "tools",
+    "icon": "🐼",
     "synonyms": [],
-    "group": "languages",
-    "icon": "🐼"
+    "triggers": ["pandas", "датафрейм", "dataframe"]
   },
   "numpy": {
     "name": "NumPy",
+    "group": "tools",
+    "icon": "🧮",
     "synonyms": ["нампай"],
-    "group": "languages",
-    "icon": "🧮"
+    "triggers": ["numpy", "нампай", "массивы numpy"]
   },
-  "sql": {
-    "name": "SQL",
-    "synonyms": ["скуэль"],
-    "group": "databases",
-    "icon": "🗄️"
+  "matplotlib": {
+    "name": "Matplotlib",
+    "group": "tools",
+    "icon": "📈",
+    "synonyms": [],
+    "triggers": ["matplotlib", "графики matplotlib"]
   },
-  "postgresql": {
-    "name": "PostgreSQL",
-    "synonyms": ["постгрес", "postgres"],
-    "group": "databases",
-    "icon": "🐘"
-  },
-  "clickhouse": {
-    "name": "ClickHouse",
-    "synonyms": ["кликхаус"],
-    "group": "databases",
-    "icon": "⚡"
-  },
-  "ml": {
-    "name": "Machine Learning",
-    "synonyms": ["машинное обучение", "machine learning"],
-    "group": "ml",
-    "icon": "🤖"
-  },
-  "forecasting": {
-    "name": "Прогнозирование",
-    "synonyms": ["прогнозирование", "прогноз"],
-    "group": "ml",
-    "icon": "📉"
-  },
-  "hypothesis-testing": {
-    "name": "Гипотезы и метрики",
-    "synonyms": ["гипотезы", "a/b тесты", "метрики"],
-    "group": "ml",
-    "icon": "🧪"
-  },
-  "superset": {
-    "name": "Apache Superset",
-    "synonyms": ["apache superset"],
-    "group": "bi",
-    "icon": "🦅"
-  },
-  "powerbi": {
-    "name": "Power BI",
-    "synonyms": ["power bi", "пауэр би"],
-    "group": "bi",
-    "icon": "📊"
-  },
-  "excel": {
-    "name": "Excel",
-    "synonyms": ["эксель"],
-    "group": "bi",
-    "icon": "📈"
-  },
-  "dashboards": {
-    "name": "Дашборды",
-    "synonyms": ["дашборды", "дашборд"],
-    "group": "bi",
-    "icon": "🖥️"
-  },
-  "abc-analysis": {
-    "name": "ABC-анализ",
-    "synonyms": ["abc анализ", "abc-анализ"],
-    "group": "bi",
-    "icon": "🧾"
-  },
-  "statistics": {
-    "name": "Статистика",
-    "synonyms": ["статистика", "стат-анализ"],
-    "group": "math",
-    "icon": "📐"
-  },
-  "probability": {
-    "name": "Теория вероятностей",
-    "synonyms": ["теория вероятностей", "вероятности"],
-    "group": "math",
-    "icon": "🎲"
-  },
-  "linear-algebra": {
-    "name": "Линейная алгебра",
-    "synonyms": ["линейная алгебра", "матрицы"],
-    "group": "math",
-    "icon": "🔢"
-  },
-  "math": {
-    "name": "Математика",
-    "synonyms": ["математика"],
-    "group": "math",
-    "icon": "➗"
-  },
-  "math_analiz": {
-    "name": "Математический анализ",
-    "synonyms": ["матанализ", "математический анализ"],
-    "group": "math",
-    "icon": "∫"
-  },
-  "reading": {
-    "name": "Чтение технической литературы",
-    "synonyms": ["техническая литература", "чтение"],
-    "group": "other",
-    "icon": "📚"
+  "jupyter": {
+    "name": "Jupyter",
+    "group": "tools",
+    "icon": "📓",
+    "synonyms": ["юпитер"],
+    "triggers": ["jupyter", "юпитер", "ноутбук jupyter", "jupyter notebook"]
   },
   "git": {
     "name": "Git",
+    "group": "tools",
+    "icon": "🌿",
     "synonyms": ["гит"],
-    "group": "other",
-    "icon": "🌿"
+    "triggers": ["git", "гит", "ветки git", "коммиты", "pull request", "пулреквест"]
+  },
+  "github-pages": {
+    "name": "GitHub Pages",
+    "group": "tools",
+    "icon": "📄",
+    "synonyms": ["гитхаб пейджес"],
+    "triggers": ["github pages", "гитхаб пейджес", "pages"]
+  },
+  "sql": {
+    "name": "SQL",
+    "group": "data",
+    "icon": "🗄️",
+    "synonyms": ["скуэль"],
+    "triggers": ["sql", "скуэль", "запросы sql", "оконные функции", "join", "подзапросы"]
+  },
+  "postgresql": {
+    "name": "PostgreSQL",
+    "group": "data",
+    "icon": "🐘",
+    "synonyms": ["постгрес", "postgres"],
+    "triggers": ["postgresql", "постгрес", "postgres"]
+  },
+  "clickhouse": {
+    "name": "ClickHouse",
+    "group": "data",
+    "icon": "⚡",
+    "synonyms": ["кликхаус"],
+    "triggers": ["clickhouse", "кликхаус"]
+  },
+  "data-cleaning": {
+    "name": "Очистка и преобразование данных",
+    "group": "data",
+    "icon": "🧹",
+    "synonyms": ["предобработка данных"],
+    "triggers": ["очистка данных", "преобразование данных", "предобработка", "нормализация данных", "пропуски в данных", "дедупликация"]
+  },
+  "dashboards": {
+    "name": "Дашборды",
+    "group": "data",
+    "icon": "🖥️",
+    "synonyms": ["дашборды", "дашборд"],
+    "triggers": ["дашборд", "дашборды", "интерактивные отчёты"]
+  },
+  "powerbi": {
+    "name": "Power BI",
+    "group": "data",
+    "icon": "📊",
+    "synonyms": ["power bi", "пауэр би"],
+    "triggers": ["power bi", "пауэр би", "powerbi"]
+  },
+  "visualization": {
+    "name": "Визуализация данных",
+    "group": "data",
+    "icon": "🎨",
+    "synonyms": ["визуализация"],
+    "triggers": ["визуализация данных", "визуализация", "графики данных", "диаграммы"]
+  },
+  "excel": {
+    "name": "Excel",
+    "group": "data",
+    "icon": "📈",
+    "synonyms": ["эксель"],
+    "triggers": ["excel", "эксель", "сводные таблицы"]
+  },
+  "superset": {
+    "name": "Apache Superset",
+    "group": "data",
+    "icon": "🦅",
+    "synonyms": ["apache superset"],
+    "triggers": ["superset", "apache superset"]
+  },
+  "abc-analysis": {
+    "name": "ABC-анализ",
+    "group": "data",
+    "icon": "🧾",
+    "synonyms": ["abc анализ", "abc-анализ"],
+    "triggers": ["abc анализ", "abc-анализ", "abc-анализа"]
+  },
+  "ml": {
+    "name": "Основы машинного обучения",
+    "group": "ml",
+    "icon": "🤖",
+    "synonyms": ["машинное обучение", "machine learning"],
+    "triggers": ["машинное обучение", "machine learning", "мл", "модели машинного обучения", "обучение моделей"]
+  },
+  "regression": {
+    "name": "Регрессия",
+    "group": "ml",
+    "icon": "📉",
+    "synonyms": ["линейная регрессия"],
+    "triggers": ["регрессия", "линейная регрессия", "регрессионная модель", "логистическая регрессия"]
+  },
+  "classification": {
+    "name": "Классификация",
+    "group": "ml",
+    "icon": "🏷️",
+    "synonyms": [],
+    "triggers": ["классификация", "классификатор", "бинарная классификация", "многоклассовая"]
+  },
+  "overfitting": {
+    "name": "Переобучение",
+    "group": "ml",
+    "icon": "🌡️",
+    "synonyms": ["overfitting"],
+    "triggers": ["переобучение", "недообучение", "overfitting", "обобщающая способность"]
+  },
+  "regularization": {
+    "name": "Регуляризация",
+    "group": "ml",
+    "icon": "🧷",
+    "synonyms": ["lasso", "ridge"],
+    "triggers": ["регуляризация", "l1", "l2", "lasso", "ridge", "регуляризации"]
+  },
+  "cross-validation": {
+    "name": "Кросс-валидация",
+    "group": "ml",
+    "icon": "🔀",
+    "synonyms": ["перекрёстная проверка"],
+    "triggers": ["кросс-валидация", "кроссвалидация", "перекрёстная проверка", "фолды"]
+  },
+  "metrics": {
+    "name": "Метрики качества",
+    "group": "ml",
+    "icon": "🎯",
+    "synonyms": [],
+    "triggers": ["метрики", "точность", "полнота", "f1", "roc-auc", "precision", "recall"]
+  },
+  "gradient-boosting": {
+    "name": "Градиентный бустинг",
+    "group": "ml",
+    "icon": "🚀",
+    "synonyms": ["бустинг"],
+    "triggers": ["бустинг", "градиентный бустинг", "catboost", "xgboost", "lightgbm"]
+  },
+  "decision-trees": {
+    "name": "Деревья решений",
+    "group": "ml",
+    "icon": "🌳",
+    "synonyms": ["решающие деревья"],
+    "triggers": ["деревья решений", "решающее дерево", "случайный лес", "random forest"]
+  },
+  "forecasting": {
+    "name": "Прогнозирование",
+    "group": "ml",
+    "icon": "📉",
+    "synonyms": ["прогнозирование", "прогноз"],
+    "triggers": ["прогнозирование", "прогноз", "временные ряды", "предсказание"]
+  },
+  "hypothesis-testing": {
+    "name": "Гипотезы и метрики",
+    "group": "ml",
+    "icon": "🧪",
+    "synonyms": ["гипотезы", "a/b тесты", "метрики"],
+    "triggers": ["гипотезы", "a/b тесты", "a/b тест", "ab-тест", "проверка гипотез", "метрики продукта"]
+  },
+  "optimization-gd": {
+    "name": "Градиентный спуск",
+    "group": "ml",
+    "icon": "⛰️",
+    "synonyms": ["gd"],
+    "triggers": ["градиентный спуск", "gd", "спуск по градиенту"]
+  },
+  "optimization-sgd": {
+    "name": "Стохастический градиентный спуск",
+    "group": "ml",
+    "icon": "🎲",
+    "synonyms": ["sgd"],
+    "triggers": ["sgd", "стохастический градиентный спуск", "мини-батчи", "минибатч"]
+  },
+  "optimization-momentum": {
+    "name": "Momentum",
+    "group": "ml",
+    "icon": "🎳",
+    "synonyms": ["моментум"],
+    "triggers": ["momentum", "моментум", "инерция градиента"]
+  },
+  "optimization-adam": {
+    "name": "Adam",
+    "group": "ml",
+    "icon": "⚙️",
+    "synonyms": ["adamw"],
+    "triggers": ["adam", "adamw", "оптимизатор adam"]
+  },
+  "optimization-lr": {
+    "name": "Скорость обучения",
+    "group": "ml",
+    "icon": "🎚️",
+    "synonyms": ["learning rate"],
+    "triggers": ["скорость обучения", "learning rate", "косинусное затухание", "cosine annealing", "шаг обучения"]
+  },
+  "optimization-loss": {
+    "name": "Функции потерь",
+    "group": "ml",
+    "icon": "⚖️",
+    "synonyms": ["loss"],
+    "triggers": ["функции потерь", "функция потерь", "loss", "лосс", "кросс-энтропия"]
+  },
+  "math": {
+    "name": "Математика",
+    "group": "math",
+    "icon": "➗",
+    "synonyms": ["математика"],
+    "triggers": ["математика", "мат."]
+  },
+  "math_analiz": {
+    "name": "Математический анализ",
+    "group": "math",
+    "icon": "∫",
+    "synonyms": ["матанализ", "математический анализ"],
+    "triggers": ["матанализ", "математический анализ"]
+  },
+  "limits": {
+    "name": "Пределы",
+    "group": "math",
+    "icon": "→",
+    "synonyms": ["предел функции"],
+    "triggers": ["предел", "пределы", "предел функции", "lim", "стремится к"]
+  },
+  "derivatives": {
+    "name": "Производные",
+    "group": "math",
+    "icon": "𝑑",
+    "synonyms": ["дифференцирование"],
+    "triggers": ["производная", "производные", "производную", "производной", "производная функции", "дифференцирование", "производная сложной функции", "производная модуля", "частные производные"]
+  },
+  "chain-rule": {
+    "name": "Правило цепи",
+    "group": "math",
+    "icon": "⛓️",
+    "synonyms": ["цепное правило"],
+    "triggers": ["правило цепи", "правило цепочки", "цепное правило", "chain rule"]
+  },
+  "extrema": {
+    "name": "Экстремумы и седловые точки",
+    "group": "math",
+    "icon": "⛰",
+    "synonyms": ["седловые точки"],
+    "triggers": ["экстремум", "экстремумы", "экстремума", "локальный максимум", "локальный минимум", "глобальный минимум", "глобальный максимум", "седловая точка", "седловые точки", "гессиан"]
+  },
+  "logarithms": {
+    "name": "Логарифмирование",
+    "group": "math",
+    "icon": "🪜",
+    "synonyms": ["логарифмы"],
+    "triggers": ["логарифм", "логарифмы", "логарифмирование", "логарифм произведения", "логарифм функции", "ln"]
+  },
+  "integrals": {
+    "name": "Интегралы",
+    "group": "math",
+    "icon": "∫",
+    "synonyms": ["интегрирование"],
+    "triggers": ["интеграл", "интегралы", "интегрирование", "первообразная", "неопределённый интеграл"]
+  },
+  "series": {
+    "name": "Ряды",
+    "group": "math",
+    "icon": "🧵",
+    "synonyms": ["сумма ряда"],
+    "triggers": ["ряд", "ряды", "ряд тейлора", "сумма ряда", "разложение в ряд"]
+  },
+  "growth-order": {
+    "name": "Порядок роста",
+    "group": "math",
+    "icon": "📊",
+    "synonyms": ["асимптотика"],
+    "triggers": ["порядок роста", "асимптотика", "рост функций", "o большое", "большое о", "asymptotic", "big o"]
+  },
+  "gradient": {
+    "name": "Градиент и линии уровня",
+    "group": "math",
+    "icon": "🧭",
+    "synonyms": ["антиградиент"],
+    "triggers": ["градиент", "антиградиент", "наискорейший рост", "наискорейшее убывание", "линии уровня", "level sets"]
+  },
+  "probability": {
+    "name": "Теория вероятностей",
+    "group": "math",
+    "icon": "🎲",
+    "synonyms": ["вероятности"],
+    "triggers": ["вероятность", "условная вероятность", "теория вероятностей", "байесовский вывод", "приоры", "априорная вероятность", "теорема байеса"]
+  },
+  "distributions": {
+    "name": "Распределения",
+    "group": "math",
+    "icon": "🔔",
+    "synonyms": [],
+    "triggers": ["распределение", "распределения", "бернулли", "нормальное распределение", "гауссово", "бета-распределение"]
+  },
+  "estimation": {
+    "name": "MLE и MAP",
+    "group": "math",
+    "icon": "📍",
+    "synonyms": ["максимальное правдоподобие"],
+    "triggers": ["mle", "map", "максимальное правдоподобие", "оценка параметров", "апостериорная"]
+  },
+  "statistics": {
+    "name": "Описательная статистика",
+    "group": "math",
+    "icon": "📐",
+    "synonyms": ["статистика", "стат-анализ"],
+    "triggers": ["статистика", "описательная статистика", "среднее", "медиана", "дисперсия", "стандартное отклонение", "квартили"]
+  },
+  "linear-algebra": {
+    "name": "Линейная алгебра",
+    "group": "math",
+    "icon": "🧱",
+    "synonyms": ["линейная алгебра"],
+    "triggers": ["линейная алгебра"]
+  },
+  "vectors": {
+    "name": "Векторы",
+    "group": "math",
+    "icon": "↗️",
+    "synonyms": ["векторное пространство"],
+    "triggers": ["вектор", "векторы", "вектора", "векторное пространство"]
+  },
+  "matrices": {
+    "name": "Матрицы и операции",
+    "group": "math",
+    "icon": "🔲",
+    "synonyms": ["операции с матрицами"],
+    "triggers": ["матрица", "матрицы", "операции с матрицами", "умножение матриц", "транспонирование"]
+  },
+  "determinants": {
+    "name": "Определители",
+    "group": "math",
+    "icon": "🪞",
+    "synonyms": ["детерминант"],
+    "triggers": ["определитель", "определители", "детерминант"]
+  },
+  "eigen": {
+    "name": "Собственные значения и векторы",
+    "group": "math",
+    "icon": "🔷",
+    "synonyms": ["eigenvalues"],
+    "triggers": ["собственные значения", "собственные векторы", "eigenvalues", "eigenvectors", "собственные числа"]
+  },
+  "rank": {
+    "name": "Ранг матрицы",
+    "group": "math",
+    "icon": "📊",
+    "synonyms": ["ранг"],
+    "triggers": ["ранг матрицы", "ранг", "линейная зависимость"]
+  },
+  "prompting": {
+    "name": "Промтинг",
+    "group": "ai",
+    "icon": "💬",
+    "synonyms": ["промптинг", "prompt engineering"],
+    "triggers": ["промтинг", "промпт", "промт", "промптинг", "prompt engineering", "системный промпт"]
+  },
+  "ai-agents": {
+    "name": "AI-агенты",
+    "group": "ai",
+    "icon": "🤖",
+    "synonyms": ["ai agent"],
+    "triggers": ["ai-агенты", "ai-агент", "ai agent", "мультиагентные", "инструменты агента"]
+  },
+  "llm": {
+    "name": "LLM",
+    "group": "ai",
+    "icon": "🧠",
+    "synonyms": ["большие языковые модели"],
+    "triggers": ["llm", "большая языковая модель", "большие языковые модели", "gpt", "chatgpt", "языковая модель"]
+  },
+  "context-work": {
+    "name": "Работа с контекстом",
+    "group": "ai",
+    "icon": "🪟",
+    "synonyms": ["контекстное окно"],
+    "triggers": ["контекстное окно", "работа с контекстом", "контекст модели", "контекст llm"]
+  },
+  "testing": {
+    "name": "Тестирование",
+    "group": "eng",
+    "icon": "🧪",
+    "synonyms": ["юнит-тесты"],
+    "triggers": ["тестирование", "юнит-тесты", "юнит-тест", "unit-тесты", "тест-кейсы"]
+  },
+  "debugging": {
+    "name": "Отладка",
+    "group": "eng",
+    "icon": "🐞",
+    "synonyms": ["дебаггинг"],
+    "triggers": ["отладка", "отладки", "дебаг", "дебаггинг", "брейкпоинты"]
+  },
+  "refactoring": {
+    "name": "Рефакторинг",
+    "group": "eng",
+    "icon": "🛠️",
+    "synonyms": [],
+    "triggers": ["рефакторинг", "рефакторингу", "чистый код"]
+  },
+  "code-structure": {
+    "name": "Структура кода",
+    "group": "eng",
+    "icon": "🏗️",
+    "synonyms": ["архитектура кода"],
+    "triggers": ["структура кода", "архитектура кода", "разделение ответственности"]
+  },
+  "reading": {
+    "name": "Чтение технической литературы",
+    "group": "eng",
+    "icon": "📚",
+    "synonyms": ["техническая литература", "чтение"],
+    "triggers": ["техническая литература", "чтение", "книга по теме", "прочитал главу"]
   },
   "english": {
     "name": "Английский язык",
+    "group": "eng",
+    "icon": "🇬🇧",
     "synonyms": ["английский"],
-    "group": "other",
-    "icon": "🇬🇧"
+    "triggers": ["английский", "english", "перевод документации"]
   }
 }
