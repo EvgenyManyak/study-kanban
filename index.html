@@ -89,6 +89,7 @@
         <button id="add-entry-btn" class="btn btn--primary" type="button">＋ Новая запись</button>
         <input id="diary-search" class="search-input" type="search" placeholder="Поиск по тексту и тегам…">
         <button id="diary-csv-btn" class="btn btn--ghost" type="button">Выгрузить CSV</button>
+        <button id="merge-btn" class="btn btn--ghost" type="button" title="Объединить пользовательские навыки с data/skills.json">Слить в словарь</button>
         <span id="diary-count" class="board-hint"></span>
       </div>
       <div id="diary-list" class="diary-list"></div>
@@ -174,6 +175,10 @@
         <input id="skill-name" type="text" required maxlength="60" placeholder="Например: Power Query">
       </label>
       <label class="field">
+        <span class="field__label">Синонимы (через запятую, необязательно)</span>
+        <input id="skill-synonyms" type="text" maxlength="200" placeholder="матанализ, математический анализ">
+      </label>
+      <label class="field">
         <span class="field__label">Группа</span>
         <select id="skill-group">
           <option value="languages">Языки и библиотеки</option>
@@ -193,6 +198,17 @@
         <button id="skill-save" class="btn btn--primary" type="submit">Добавить</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- ===== Диалог слияния словаря навыков ===== -->
+  <dialog id="merge-dialog" class="topic-dialog">
+    <h2>Слияние словаря навыков</h2>
+    <p id="merge-note" class="hint-inline"></p>
+    <pre id="merge-preview" class="merge-preview"></pre>
+    <div class="dialog-actions">
+      <button id="merge-cancel" class="btn btn--ghost" type="button">Закрыть</button>
+      <button id="merge-download-btn" class="btn btn--primary" type="button">Скачать skills.json</button>
+    </div>
   </dialog>
 
   <div id="toast" class="toast" hidden role="status"></div>

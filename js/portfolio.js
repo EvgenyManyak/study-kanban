@@ -11,14 +11,20 @@
  * недоступность сети не мешает остальным разделам приложения.
  */
 
-import { SKILL_GROUPS, SKILL_GROUP_COLORS } from './skills.js';
+import {
+  SKILL_GROUPS,
+  SKILL_GROUP_COLORS,
+  computeSkillCounts,
+  hashtagOf,
+} from './skills.js';
 import { formatDateFull, todayKey } from './scheduler.js';
 
 // --- Агрегация (чистые функции) -------------------------------------------------
 
 /**
- * Сводка портфолио: сколько навыков подтверждено в дневнике, сколько записей,
- * сколько связей, топ-5 навыков по числу записей с их главными связями.
+ * Сводка портфолио: список навыков по убыванию числа записей с ДОЛЕЙ
+ * каждого навыка в процентах от общего числа упоминаний (для гистограммы)
+ * и топ-5 для PORTFOLIO.md.
  */
 export function buildPortfolioSummary(skills, entries, links) {
   const counts = {};
@@ -28,30 +34,83 @@ export function buildPortfolioSummary(skills, entries, links) {
     }
   }
   const linkEntries = Object.entries(links || {});
+  const totalMentions = Object.values(counts).reduce((acc, n) => acc + n, 0);
 
-  const top5 = Object.entries(counts)
+  const describeSkill = (id, count) => {
+    // Основные связи навыка — пары, где он участвует, по убыванию веса.
+    const ownLinks = linkEntries
+      .filter(([key]) => key.split('|').includes(id))
+      .map(([key, weight]) => {
+        const [a, b] = key.split('|');
+        return { other: a === id ? b : a, weight };
+      })
+      .sort((x, y) => y.weight - x.weight)
+      .slice(0, 3);
+    const skill = skills[id] || { icon: '🧩', group: 'tools' };
+    return {
+      id,
+      count,
+      // Доля навыка от общего числа упоминаний, целые проценты.
+      share: totalMentions ? Math.round((count / totalMentions) * 100) : 0,
+      // Человекочитаемое название — для подписей и тултипов.
+      name: skill.name || id,
+      icon: skill.icon,
+      group: skill.group,
+      links: ownLinks,
+    };
+  };
+
+  const all = Object.entries(counts)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 5)
-    .map(([id, count]) => {
-      // Основные связи навыка — пары, где он участвует, по убыванию веса.
-      const ownLinks = linkEntries
-        .filter(([key]) => key.split('|').includes(id))
-        .map(([key, weight]) => {
-          const [a, b] = key.split('|');
-          return { other: a === id ? b : a, weight };
-        })
-        .sort((x, y) => y.weight - x.weight)
-        .slice(0, 3);
-      const skill = skills[id] || { icon: '🧩', group: 'other' };
-      return { id, count, icon: skill.icon, group: skill.group, links: ownLinks };
-    });
+    .map(([id, count]) => describeSkill(id, count));
 
   return {
     skillsCount: Object.keys(counts).length,
     entriesCount: (entries || []).length,
     linksCount: linkEntries.length,
-    top5,
+    all,
+    top5: all.slice(0, 5),
   };
+}
+
+/**
+ * Разбивка упоминаний по группам уровня 1 (math, ml, data, tools, ai, eng):
+ * доля группы от общего числа упоминаний и доли тем внутри группы
+ * (сумма по темам группы — 100%). Для мастер-детейл «Навыки по группам».
+ */
+export function buildGroupBreakdown(skills, entries) {
+  const counts = computeSkillCounts(entries);
+  const totalMentions = Object.values(counts).reduce((acc, n) => acc + n, 0);
+
+  const byGroup = {};
+  for (const [id, count] of Object.entries(counts)) {
+    const skill = skills[id] || { icon: '🧩', group: 'tools', name: id };
+    const group = SKILL_GROUPS[skill.group] ? skill.group : 'tools';
+    (byGroup[group] ||= []).push({
+      id,
+      count,
+      name: skill.name || id,
+      icon: skill.icon,
+    });
+  }
+
+  return Object.entries(byGroup)
+    .map(([group, items]) => {
+      const groupSum = items.reduce((acc, s) => acc + s.count, 0);
+      return {
+        group,
+        label: SKILL_GROUPS[group] || group,
+        color: SKILL_GROUP_COLORS[group],
+        count: groupSum,
+        // Доля группы от общего числа упоминаний, целые проценты.
+        share: totalMentions ? Math.round((groupSum / totalMentions) * 100) : 0,
+        // Темы внутри группы: доля каждой от суммы группы (сумма — 100%).
+        skills: items
+          .map((s) => ({ ...s, share: Math.round((s.count / groupSum) * 100) }))
+          .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+      };
+    })
+    .sort((a, b) => b.count - a.count || a.group.localeCompare(b.group));
 }
 
 /**
@@ -61,7 +120,7 @@ export function buildPortfolioSummary(skills, entries, links) {
  */
 export function buildGraphElements(skills, links, counts) {
   const nodes = Object.keys(counts).map((id) => {
-    const skill = skills[id] || { icon: '🧩', group: 'other' };
+    const skill = skills[id] || { icon: '🧩', group: 'tools' };
     const count = counts[id];
     return {
       data: {
@@ -69,7 +128,7 @@ export function buildGraphElements(skills, links, counts) {
         // Подпись узла: иконка из словаря + название навыка.
         label: `${skill.icon} ${id}`,
         group: skill.group,
-        color: SKILL_GROUP_COLORS[skill.group] || SKILL_GROUP_COLORS.other,
+        color: SKILL_GROUP_COLORS[skill.group] || SKILL_GROUP_COLORS.tools,
         // Размер: от 26 px при одной записи до 72 px при 10+ записях.
         size: Math.min(26 + count * 6, 72),
         count,
@@ -118,11 +177,11 @@ export function buildPortfolioMarkdown({ skills, entries, links, generatedAt }) 
   lines.push('| Навык | Группа | Упоминаний | Основные связи |');
   lines.push('|---|---|---|---|');
   for (const item of summary.top5) {
-    const groupLabel = SKILL_GROUPS[item.group] || SKILL_GROUPS.other;
+    const groupLabel = SKILL_GROUPS[item.group] || SKILL_GROUPS.tools;
     const linksText =
       item.links.map((l) => `${l.other} (${l.weight})`).join(', ') || '—';
     lines.push(
-      `| ${item.icon} ${escapeCell(item.id)} | ${escapeCell(groupLabel)} | ${item.count} | ${escapeCell(linksText)} |`
+      `| ${item.icon} ${escapeCell(item.name)} | ${escapeCell(groupLabel)} | ${item.count} | ${escapeCell(linksText)} |`
     );
   }
   lines.push('');
@@ -146,7 +205,8 @@ export function buildPortfolioMarkdown({ skills, entries, links, generatedAt }) 
     lines.push('Записей пока нет.');
   } else {
     for (const entry of lastEntries) {
-      const tags = (entry.tags || []).map((t) => `#${t}`).join(' ');
+      // Теги в едином хештег-стиле: последний сегмент таксономии.
+      const tags = (entry.tags || []).map((t) => `#${hashtagOf(t)}`).join(' ');
       lines.push(`**${formatDateFull(entry.date)}**${tags ? ` — ${tags}` : ''}`);
       lines.push(`> ${escapeCell(entry.text)}`, '');
     }
@@ -263,7 +323,7 @@ export function renderSkillGraph(container, { nodes, edges }, skills) {
       });
     tooltip.innerHTML = `
       <strong>${escapeHtml(node.data('label'))}</strong><br>
-      Группа: ${SKILL_GROUPS[node.data('group')] || SKILL_GROUPS.other}<br>
+      Группа: ${SKILL_GROUPS[node.data('group')] || SKILL_GROUPS.tools}<br>
       Записей: ${node.data('count')}<br>
       Связи: ${ownLinks.length ? ownLinks.join(', ') : '—'}
     `;
@@ -290,4 +350,99 @@ export function renderSkillGraph(container, { nodes, edges }, skills) {
   container.__cy = cy;
 
   return { cy, destroy: () => { cy.destroy(); tooltip.remove(); } };
+}
+
+/**
+ * Элементы ER-диаграммы группы: блок группы сверху, ниже — блоки тем
+ * группы с их долями в упоминаниях группы, соединённые линиями
+ * (без стрелок). Русские названия внутри блоков.
+ */
+export function buildGroupDiagramElements(groupInfo) {
+  const nodes = [
+    {
+      data: {
+        id: '__group',
+        label: groupInfo.label,
+        color: groupInfo.color,
+        kind: 'group',
+      },
+    },
+    ...groupInfo.skills.map((s) => ({
+      data: {
+        id: s.id,
+        // Внутри блока: иконка, русское название и доля темы в группе.
+        label: `${s.icon ? `${s.icon} ` : ''}${s.name}\n${s.share}%`,
+        color: groupInfo.color,
+        kind: 'topic',
+      },
+    })),
+  ];
+  const edges = groupInfo.skills.map((s) => ({
+    data: { id: `edge-${s.id}`, source: '__group', target: s.id },
+  }));
+  return { nodes, edges };
+}
+
+/**
+ * Диаграмма в ER-стиле для выбранной группы: приглушённая палитра,
+ * round-rectangle, подписи внутри узлов, линии без стрелок.
+ */
+export function renderGroupDiagram(container, { nodes, edges }) {
+  // Диаграмма строится только после ленивой загрузки библиотеки; если она
+  // не готова (CDN недоступен) — тихо выходим, вызывающий код уже показал
+  // гистограмму и предупреждение.
+  if (typeof window.cytoscape !== 'function') return null;
+  const rootStyle = getComputedStyle(document.documentElement);
+  const labelColor = rootStyle.getPropertyValue('--text').trim() || '#1f2430';
+  const borderColor = rootStyle.getPropertyValue('--surface').trim() || '#ffffff';
+  const lineColor = rootStyle.getPropertyValue('--text-muted').trim() || '#8ea0b5';
+
+  const cy = window.cytoscape({
+    container,
+    elements: [...nodes, ...edges],
+    layout: { name: 'cose', animate: false, padding: 30 },
+    minZoom: 0.4,
+    maxZoom: 1.6,
+    style: [
+      {
+        selector: 'node',
+        style: {
+          shape: 'round-rectangle',
+          label: 'data(label)',
+          'background-color': 'data(color)',
+          'font-size': 13,
+          color: '#ffffff',
+          'text-valign': 'center',
+          'text-halign': 'center',
+          'text-wrap': 'wrap',
+          'text-max-width': 150,
+          'border-width': 2,
+          'border-color': borderColor,
+          // Размер узла — по содержимому (padding), «height: label» устарело.
+          padding: '16px',
+        },
+      },
+      {
+        selector: 'node[kind = "group"]',
+        style: {
+          'font-weight': 700,
+        },
+      },
+      {
+        selector: 'edge',
+        style: {
+          width: 2,
+          'line-color': lineColor,
+          'curve-style': 'bezier',
+          // Линии без стрелок — соединения «группа → тема».
+          'target-arrow-shape': 'none',
+        },
+      },
+    ],
+  });
+
+  // Отладочный доступ к инстансу диаграммы — для приёмочных тестов.
+  container.__cy = cy;
+
+  return { cy, destroy: () => cy.destroy() };
 }

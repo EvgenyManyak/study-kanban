@@ -33,6 +33,8 @@ import {
   computeSkillLinks,
   computeSkillCounts,
   makeSkillId,
+  mergeSkillDictionary,
+  hashtagOf,
 } from './skills.js';
 import {
   sortedDiary,
@@ -41,10 +43,13 @@ import {
 } from './diary.js';
 import {
   buildPortfolioSummary,
+  buildGroupBreakdown,
+  buildGroupDiagramElements,
   buildGraphElements,
   buildPortfolioMarkdown,
   loadCytoscape,
   renderSkillGraph,
+  renderGroupDiagram,
 } from './portfolio.js';
 
 // --- Вспомогательные функции ---------------------------------------------------
@@ -152,8 +157,12 @@ function normalizeState(raw) {
   for (const [id, skill] of Object.entries(raw?.skills || {})) {
     if (!skill || typeof skill !== 'object') continue;
     skills[id] = {
+      name: skill.name ? String(skill.name) : id,
       synonyms: Array.isArray(skill.synonyms) ? skill.synonyms.map(String) : [],
-      group: SKILL_GROUPS[skill.group] ? skill.group : 'other',
+      // Триггеры — ключевые слова темы (см. data/skills.json); для
+      // пользовательских навыков совпадают со синонимами и названием.
+      triggers: Array.isArray(skill.triggers) ? skill.triggers.map(String) : [],
+      group: SKILL_GROUPS[skill.group] ? skill.group : 'tools',
       icon: String(skill.icon || '🧩'),
     };
   }
@@ -681,11 +690,14 @@ function renderDiary() {
   const skills = fullSkills();
   list.innerHTML = entries
     .map((entry) => {
+      // Хештеги навыков под текстом: единый стиль — последний сегмент
+      // таксономии (#gradient, #math_analiz), русское название в тултипе;
+      // клик фильтрует дневник по тегу.
       const tags = (entry.tags || [])
         .map((t) => {
-          const icon = skills[t]?.icon || '🧩';
-          return `<button class="tag-chip tag-chip--confirmed" data-action="diary-tag-filter" data-tag="${escapeHtml(t)}"
-                    type="button" title="Найти записи с тегом «${escapeHtml(t)}»">${escapeHtml(icon)} ${escapeHtml(t)}</button>`;
+          const name = skills[t]?.name || t;
+          return `<button class="tag-hashtag" data-action="diary-tag-filter" data-tag="${escapeHtml(t)}"
+                    type="button" title="Навык: ${escapeHtml(name)} — найти записи с этим тегом">#${escapeHtml(hashtagOf(t))}</button>`;
         })
         .join(' ');
       return `
@@ -831,8 +843,9 @@ function deleteDiaryEntry(id) {
 
 function openSkillDialog() {
   $('#skill-name').value = '';
+  $('#skill-synonyms').value = '';
   $('#skill-icon').value = '🧩';
-  $('#skill-group').value = 'other';
+  $('#skill-group').value = 'tools';
   $('#skill-dialog').showModal();
   $('#skill-name').focus();
 }
@@ -844,9 +857,19 @@ function handleSkillFormSubmit(event) {
     showToast('Укажите название навыка', true);
     return;
   }
+  // Синонимы из поля через запятую + само название: так формы слова
+  // («матанализ» и «математический анализ») распознаются в тексте записи.
+  // Триггеры совпадают с набором синонимов и названия — формат объекта
+  // соответствует data/skills.json.
+  const synonyms = [
+    name,
+    ...$('#skill-synonyms').value.split(',').map((s) => s.trim()).filter(Boolean),
+  ];
   const id = makeSkillId(name, new Set([...Object.keys(baseSkills), ...Object.keys(state.skills)]));
   state.skills[id] = {
-    synonyms: [name], // название как синоним: текст с ним сразу находит навык
+    name,
+    synonyms: [...new Set(synonyms)],
+    triggers: [...new Set(synonyms)],
     group: $('#skill-group').value,
     icon: $('#skill-icon').value.trim() || '🧩',
   };
@@ -856,22 +879,135 @@ function handleSkillFormSubmit(event) {
   showToast(`Навык «${name}» добавлен в словарь`);
 }
 
+// --- Слияние localStorage-навыков в файл словаря ---------------------------------------
+
+/**
+ * «Слить в словарь»: пользовательские навыки объединяются с содержимым
+ * data/skills.json; дубликаты (по id, названию или синониму) пропускаются —
+ * приоритет у файла. Результат показывается как готовое содержимое файла
+ * skills.json, которое можно скачать и положить в репозиторий.
+ */
+function openMergeDialog() {
+  const { merged, skippedIds } = mergeSkillDictionary(baseSkills, state.skills);
+  const json = JSON.stringify(merged, null, 2);
+  $('#merge-preview').textContent = json;
+
+  const customCount = Object.keys(state.skills).length;
+  $('#merge-note').textContent = skippedIds.length
+    ? `Пропущены дубликаты из localStorage: ${skippedIds.join(', ')} — такие навыки уже есть в файле словаря. ` +
+      'После замены файла в репозитории их можно безопасно очистить из localStorage: приоритет у файла.'
+    : customCount
+      ? `Все ${customCount} пользовательских навыков войдут в файл. После замены файла в репозитории ` +
+        'их копии в localStorage можно безопасно очистить: приоритет у файла.'
+      : 'Пользовательских навыков в localStorage нет — файл не изменится.';
+
+  $('#merge-dialog').showModal();
+}
+
+function downloadMergedSkills() {
+  downloadTextFile($('#merge-preview').textContent, 'skills.json', 'application/json');
+  showToast('skills.json скачан — положите его в репозиторий вместо data/skills.json');
+}
+
 // --- Портфолио -------------------------------------------------------------------------
 
 function renderPortfolioSummary() {
   const summary = buildPortfolioSummary(fullSkills(), state.diary, state.skillLinks);
-  const top = summary.top5
-    .map((item) => `<li>${escapeHtml(item.icon)} ${escapeHtml(item.id)} — ${item.count}</li>`)
+  // Горизонтальная гистограмма: длина бара и подпись — ДОЛЯ навыка от общего
+  // числа упоминаний, в процентах (абсолютные числа не выводим). Показываем
+  // все навыки: контейнер прокручивается, если строки не помещаются.
+  const rows = summary.all
+    .map((item) => {
+      const width = Math.max(4, Math.min(item.share, 100));
+      return `
+        <div class="skill-bar-row">
+          <span class="skill-bar-row__label" title="${escapeHtml(item.name)}">${escapeHtml(item.icon)} ${escapeHtml(item.name)}</span>
+          <span class="skill-bar"><span class="skill-bar__fill" style="width:${width}%"></span></span>
+          <span class="skill-bar-row__count">${item.share}%</span>
+        </div>`;
+    })
     .join('');
   $('#portfolio-summary').innerHTML = `
-    <div class="summary-card summary-card--wide">
-      <h3>Топ-5 навыков</h3>
-      ${top ? `<ol class="top-list">${top}</ol>` : '<p class="hint-inline">пока нет подтверждённых навыков</p>'}
+    <div class="summary-card">
+      <h3>Навыки</h3>
+      ${rows ? `<div class="skill-bars">${rows}</div>` : '<p class="hint-inline">пока нет подтверждённых навыков</p>'}
     </div>
-    <div class="summary-card"><h3>Записей дневника</h3><p class="summary-number">${summary.entriesCount}</p></div>
-    <div class="summary-card"><h3>Связей навыков</h3><p class="summary-number">${summary.linksCount}</p></div>
-    <div class="summary-card"><h3>Навыков в дневнике</h3><p class="summary-number">${summary.skillsCount}</p></div>
+    <div id="group-explorer" class="group-explorer"></div>
   `;
+
+  renderGroupExplorer();
+}
+
+/**
+ * Мастер-детейл «Навыки по группам»: слева — группы уровня 1 с их долями,
+ * справа — ER-диаграмма выбранной группы (группа → темы с процентами).
+ */
+let selectedGroup = null;
+
+function renderGroupExplorer() {
+  const container = $('#group-explorer');
+  if (!container) return;
+  const skills = fullSkills();
+  const breakdown = buildGroupBreakdown(skills, state.diary);
+
+  if (breakdown.length === 0) {
+    container.innerHTML =
+      '<div class="summary-card summary-card--full"><h3>Навыки по группам</h3><p class="empty-hint">Заполните дневник — здесь появится разбивка навыков по группам.</p></div>';
+    return;
+  }
+
+  // Выбранная группа: первая с упоминаниями или ранее выбранная.
+  if (!selectedGroup || !breakdown.some((g) => g.group === selectedGroup)) {
+    selectedGroup = breakdown[0].group;
+  }
+  const current = breakdown.find((g) => g.group === selectedGroup);
+  // selectedGroup может указывать на группу без упоминаний (после сброса
+  // дневника) — для диаграммы берём первую группу с данными.
+  const forDiagram = current && current.skills.length > 0
+    ? current
+    : breakdown.find((g) => g.skills.length > 0);
+
+  const listHtml = breakdown
+    .map(
+      (g) => `
+      <button class="group-pill ${g.group === selectedGroup ? 'group-pill--active' : ''}"
+              data-group="${escapeHtml(g.group)}" type="button" title="${escapeHtml(g.label)} — ${g.share}% упоминаний">
+        <span class="group-pill__name">${escapeHtml(g.label)}</span>
+        <span class="group-pill__share">${g.share}%</span>
+      </button>`
+    )
+    .join('');
+
+  container.innerHTML = `
+    <div class="summary-card summary-card--full">
+      <h3>Навыки по группам</h3>
+      <div class="group-explorer__layout">
+        <div class="group-explorer__list">${listHtml}</div>
+        <div class="group-explorer__detail">
+          ${current && current.skills.length === 0
+            ? '<p class="empty-hint">Нет записей по этой группе</p>'
+            : '<div id="group-diagram" class="portfolio-graph group-diagram"></div>'}
+        </div>
+      </div>
+    </div>
+  `;
+
+  renderGroupDetail(forDiagram);
+}
+
+function renderGroupDetail(groupInfo) {
+  const container = $('#group-diagram');
+  if (!groupInfo || !container) return;
+
+  const elements = buildGroupDiagramElements(groupInfo);
+  container.innerHTML = '';
+  renderGroupDiagram(container, elements);
+}
+
+/** Клик по группе слева — перерисовать диаграмму справа. */
+function selectGroup(group) {
+  selectedGroup = group;
+  renderGroupExplorer();
 }
 
 /**
@@ -888,24 +1024,28 @@ async function renderPortfolio() {
     graphHandle = null;
   }
 
-  renderPortfolioSummary();
-
   const counts = computeSkillCounts(state.diary);
   if (Object.keys(counts).length === 0) {
+    renderPortfolioSummary(); // пустые состояния гистограммы и групп
     container.innerHTML =
       '<p class="empty-hint">Заполните дневник, и здесь появится ваш граф навыков</p>';
     return;
   }
 
+  // Cytoscape.js грузится с CDN до построения сводки: мастер-детейл групп
+  // строит диаграмму тем, поэтому библиотека должна быть уже на странице.
   try {
     await loadCytoscape();
   } catch (err) {
     console.error(err);
+    renderPortfolioSummary(); // гистограмма работает и без CDN
     errorBox.textContent =
       'Не удалось загрузить библиотеку графа (Cytoscape.js с CDN). Проверьте подключение к интернету — остальное приложение работает без неё.';
     errorBox.hidden = false;
     return;
   }
+
+  renderPortfolioSummary();
 
   const { nodes, edges } = buildGraphElements(fullSkills(), state.skillLinks, counts);
   container.innerHTML = '';
@@ -961,17 +1101,31 @@ function setupDiaryActions() {
     else if (button.dataset.action === 'diary-tag-remove') draftTags.delete(tag);
     renderTagEditor();
   });
-  // Пересканирование текста на подсказки с debounce — редактор тегов
-  // не перерисовывается на каждый вводимый символ.
+  // Пересканирование текста на подсказки: 'input' покрывает набор с клавиатуры
+  // и вставку, 'paste' плюс таймаут гарантируют мгновенный пересчёт сразу
+  // после вставки длинного текста (до срабатывания debounce).
   $('#diary-text').addEventListener('input', debounce(renderTagEditor, 250));
+  $('#diary-text').addEventListener('paste', () => setTimeout(renderTagEditor, 0));
 
   $('#add-skill-btn').addEventListener('click', openSkillDialog);
   $('#skill-form').addEventListener('submit', handleSkillFormSubmit);
   $('#skill-cancel').addEventListener('click', () => $('#skill-dialog').close());
+
+  $('#merge-btn').addEventListener('click', openMergeDialog);
+  $('#merge-cancel').addEventListener('click', () => $('#merge-dialog').close());
+  $('#merge-download-btn').addEventListener('click', downloadMergedSkills);
 }
 
 function setupPortfolioActions() {
   $('#portfolio-export-btn').addEventListener('click', exportPortfolio);
+  // Мастер-детейл групп: клик по группе слева меняет диаграмму справа.
+  // Делегирование на постоянном родителе #portfolio-summary — его содержимое
+  // перерисовывается, а сам элемент и обработчик живут всё время сессии.
+  $('#portfolio-summary').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-group]');
+    if (!button) return;
+    selectGroup(button.dataset.group);
+  });
 }
 
 /** Задержка вызова: используется для подсказок тегов при вводе текста. */

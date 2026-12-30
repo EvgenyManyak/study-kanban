@@ -6,28 +6,36 @@
  * Тег становится тегом записи лишь после явного подтверждения кликом —
  * автодобавление запрещено (см. TASKS-2, раздел 2).
  *
- * Модуль чистый: без DOM и localStorage, поэтому разбор текста и агрегация
- * связей проверяются автотестами в Node.
+ * Навык определяется по ПОЛЮ triggers (ключевые слова и фразы темы, включая
+ * синонимы и словоформы) плюс по названию и синонимам — матчинг идёт по
+ * всему тексту записи без учёта регистра, с минимальной нормализацией
+ * русских слов (обрезка окончаний / поиск по корню).
+ *
+ * Модуль чистый: без DOM и localStorage, поэтому разбор текста, слияние
+ * словарей и агрегации проверяются автотестами в Node.
  */
 
-/** Группы навыков (TASKS-2, раздел 2) — подписи для интерфейса. */
+/**
+ * Группы навыков уровня 1 (улучшение «мастер-детейл») — русские подписи
+ * для списка групп и диаграмм.
+ */
 export const SKILL_GROUPS = {
-  languages: 'Языки и библиотеки',
-  ml: 'Machine Learning',
-  bi: 'BI и визуализация',
-  databases: 'Базы данных',
-  math: 'Математика и статистика',
-  other: 'Другое',
+  math: 'Математика',
+  ml: 'Машинное обучение',
+  data: 'Данные и аналитика',
+  tools: 'Инструменты',
+  ai: 'AI-инструменты',
+  eng: 'Инженерия',
 };
 
-/** Цвета групп для графа портфолио — едины для светлой и тёмной темы. */
+/** Приглушённая палитра групп — единая для графов светлой и тёмной темы. */
 export const SKILL_GROUP_COLORS = {
-  languages: '#4f8ef7',
-  ml: '#e8710a',
-  bi: '#2e9e5b',
-  databases: '#8e6bd6',
-  math: '#d64545',
-  other: '#667085',
+  math: '#6c8cff',
+  ml: '#e8a13c',
+  data: '#56b38c',
+  tools: '#9b8ce0',
+  ai: '#e08a8a',
+  eng: '#8a9fb5',
 };
 
 /**
@@ -49,27 +57,52 @@ export async function loadBaseSkills() {
 /**
  * Полный словарь = базовый (data/skills.json) + пользовательские навыки,
  * добавленные из интерфейса и хранящиеся в localStorage (state.skills).
+ * localStorage — надстройка поверх файла: конфликты по id разрешаются
+ * в пользу localStorage.
  */
 export function mergeSkills(base, custom) {
   return { ...base, ...custom };
 }
 
+// --- Нормализация и матчинг ---------------------------------------------------
+
 /**
- * Сопоставление словарного кандидата с текстом записи.
- *
- * Стандартный \\b тут не подходит: в JS регулярках \\b опирается на ASCII,
- * и для кириллицы граница слова не срабатывает. Поэтому проверяем границы
- * вручную и применяем два механизма:
- *
- * 1. Точное вхождение кандидата (в том числе многословного, например
- *    «машинное обучение» или «abc-анализ») с не-буквенными символами
- *    по краям — проверка через Unicode-класс букв \\p{L}.
- * 2. Фазз-префикс для русских словоформ по последнему слову кандидата:
- *    «статистика»→«статистику», «гипотезы»→«гипотеза», «прогноз»→«прогнозирование».
- *    Слово текста и кандидат должны начинаться одинаково и расходиться
- *    не более чем на 2 символа (окончание). Фазз разрешён только хвостам
- *    длиной ≥ 4, чтобы короткие «py», «sql», «ml» не давали ложных
- *    срабатываний («sqlalchemy» для «sql»).
+ * Минимальная нормализация русского слова: срезаем частые окончания
+ * (самые длинные — первыми), чтобы «производные», «производная» и
+ * «производную» сводились к одному корню. Короткие слова (≤ 3 символов)
+ * не трогаем: «py», «sql», «ml» должны матчиться только целиком.
+ */
+const RU_ENDINGS = [
+  'иями', 'ями', 'ами', 'иях', 'ях', 'ах', 'ов', 'ев', 'ей',
+  'ой', 'ый', 'ий', 'ая', 'яя', 'ое', 'ее', 'ые', 'ие', 'ому', 'ему',
+  'ыми', 'ими', 'ую', 'ою', 'ью', 'ом', 'ем', 'ек', 'ок', 'ик',
+  'у', 'ю', 'а', 'я', 'о', 'е', 'ы', 'и', 'й', 'ь',
+];
+
+export function stemRu(word) {
+  const w = String(word || '');
+  if (w.length <= 3) return w;
+  for (const ending of RU_ENDINGS) {
+    if (w.length - ending.length >= 3 && w.endsWith(ending)) {
+      return w.slice(0, -ending.length);
+    }
+  }
+  return w;
+}
+
+/** Корни слов текста/кандидата (для сводимости словоформ). */
+function stemsOf(text) {
+  return String(text || '')
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .map(stemRu);
+}
+
+/**
+ * Точное вхождение фразы/слова с границами: символы вокруг вхождения —
+ * не буквы (\\p{L}), иначе «sql» внутри «sqlalchemy» давало бы ложное
+ * срабатывание. \\b не используется — в JS он не работает для кириллицы.
  */
 function exactContains(lowerText, needle) {
   let pos = 0;
@@ -83,48 +116,64 @@ function exactContains(lowerText, needle) {
   return false;
 }
 
-function fuzzyPrefixMatches(word, candidate) {
-  const shorter = Math.min(word.length, candidate.length);
-  if (word.startsWith(candidate) && word.length === candidate.length) return true;
-  let common = 0;
-  while (common < shorter && word[common] === candidate[common]) common += 1;
-  // Расхождение допускается только в окончании, но общее начало всегда
-  // должно быть не короче 3 символов: иначе короткие слова текста («с», «и»)
-  // дают ложные срабатывания на все кандидаты сразу.
-  return common >= Math.max(3, shorter - 2);
+/** Вхождение кандидата в текст целой фразой/словом с границами. */
+function containsWord(lowerText, needle) {
+  return Boolean(needle) && exactContains(lowerText, String(needle).toLowerCase());
 }
 
-function containsWord(lowerText, needle) {
-  if (!needle) return false;
-  // 1) Точное вхождение целым кандидатом (границы — не буквы).
-  if (exactContains(lowerText, needle)) return true;
-  // 2) Фазз-окончание: по последнему слову кандидата.
-  const tail = needle.split(/[^\p{L}\p{N}]+/u).pop();
-  if (tail && tail.length >= 4) {
-    return lowerText
-      .split(/[^\p{L}\p{N}]+/u)
-      .some((word) => fuzzyPrefixMatches(word, tail));
-  }
-  return false;
+/**
+ * Совместимость по корню: либо корни равны (любая длина — так «py»
+ * матчится целиком), либо один корень — префикс другого и короткий кусок
+ * не короче 4 символов (так «производн» матчится с «производных», а
+ * «sql» не расползается на «sqlalchemy», и «матанализ» не матчится
+ * с «математический»).
+ */
+function rootsCompatible(a, b) {
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.length >= 4 && long.startsWith(short);
+}
+
+/**
+ * Совпадение кандидата (слово или фраза) с текстом: точное вхождение фразы
+ * с границами ИЛИ каждый корень слов кандидата найтись среди корней текста.
+ * Для фраз порядок слов не важен — важно наличие всех ключевых слов темы.
+ */
+function candidateMatches(candidate, textStems, lowerText) {
+  if (containsWord(lowerText, candidate)) return true;
+  const words = String(candidate || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (words.length === 0) return false;
+  return words
+    .map(stemRu)
+    .every((root) => textStems.some((t) => rootsCompatible(t, root)));
 }
 
 /**
  * Разбор текста записи: какие навыки словаря в нём встречаются.
- * Кандидаты навыка — его идентификатор и синонимы; сравнение без учёта
- * регистра. Возвращает массив идентификаторов в порядке словаря
+ * Кандидаты навыка — название, синонимы и триггеры (ключевые слова темы).
+ * Возвращает массив идентификаторов без дубликатов, в порядке словаря
  * (стабильно для интерфейса).
  */
 export function findSkillsInText(text, skills) {
   const lower = String(text || '').toLowerCase();
+  const textStems = stemsOf(text);
   const found = [];
   for (const [id, skill] of Object.entries(skills)) {
-    const candidates = [id, ...(skill.synonyms || [])];
-    if (candidates.some((c) => containsWord(lower, String(c).toLowerCase()))) {
+    const candidates = [
+      skill?.name,
+      ...(skill?.synonyms || []),
+      ...(skill?.triggers || []),
+    ].filter(Boolean);
+    if (candidates.length === 0) continue;
+    const unique = [...new Set(candidates.map((c) => String(c).toLowerCase()))];
+    if (unique.some((c) => candidateMatches(c, textStems, lower))) {
       found.push(id);
     }
   }
   return found;
 }
+
+// --- Агрегации -----------------------------------------------------------------
 
 /**
  * Счётчики совместных упоминаний навыков (связи графа портфолио).
@@ -161,16 +210,43 @@ export function computeSkillCounts(entries) {
 }
 
 /**
- * Идентификатор нового навыка из названия: строчные буквы, пробелы и
- * лишние символы → дефис. Если такой id уже занят — добавляется суффикс.
- * Дефис вместо пробела сохраняет URL-безопасность ключа связи.
+ * Хештег навыка: последний сегмент таксономии (math.multivariate.gradient
+ * → #gradient), для плоских id — сам id (math_analiz → #math_analiz).
+ * Единый стиль для карточки записи, CSV и PORTFOLIO.md.
+ */
+export function hashtagOf(id) {
+  return String(id || '').split('.').pop();
+}
+
+/**
+ * Транслитерация кириллицы в латиницу — для идентификаторов навыков.
+ * Хештеги в дневнике строятся из id, поэтому id должен быть без пробелов
+ * и кириллицы: «Математический анализ» → «matematicheskiy-analiz».
+ */
+const RU_TO_LAT = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z',
+  и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
+  с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh',
+  щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+};
+
+export function transliterate(str) {
+  return String(str || '')
+    .toLowerCase()
+    .split('')
+    .map((ch) => RU_TO_LAT[ch] ?? ch)
+    .join('');
+}
+
+/**
+ * Идентификатор нового навыка из названия: транслитерация в латиницу,
+ * пробелы и подчёркивания → дефис, прочие символы отбрасываются.
+ * Если такой id уже занят — добавляется суффикс.
  */
 export function makeSkillId(name, existingIds) {
-  const base = String(name || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[\s_]+/g, '-')
-    .replace(/[^\p{L}\p{N}-]/gu, '')
+  const base = transliterate(name)
+    .replace(/[\s_.]+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '') || 'skill';
   let id = base;
@@ -180,4 +256,43 @@ export function makeSkillId(name, existingIds) {
     n += 1;
   }
   return id;
+}
+
+/**
+ * Слияние пользовательских навыков (localStorage) с содержимым файла
+ * data/skills.json — для кнопки «Слить в словарь».
+ *
+ * Приоритет у файла: существующие записи не изменяются. Дубликаты
+ * распознаются по id, названию или любому синониму/триггеру без учёта
+ * регистра. Возвращает готовое содержимое файла (merged) и список
+ * пропущенных дубликатов из localStorage (skippedIds) — их после слияния
+ * можно безопасно очистить.
+ */
+export function mergeSkillDictionary(base, custom) {
+  const merged = { ...base };
+  const skippedIds = [];
+
+  // Индекс занятых имён: id, названия, синонимы и триггеры базовых навыков.
+  const known = new Set();
+  const collect = (id, skill) => {
+    known.add(String(id).toLowerCase());
+    if (skill?.name) known.add(String(skill.name).toLowerCase());
+    [...(skill?.synonyms || []), ...(skill?.triggers || [])]
+      .forEach((s) => known.add(String(s).toLowerCase()));
+  };
+  for (const [id, skill] of Object.entries(base || {})) collect(id, skill);
+
+  for (const [id, skill] of Object.entries(custom || {})) {
+    const keys = [id, skill?.name, ...(skill?.synonyms || []), ...(skill?.triggers || [])]
+      .filter(Boolean)
+      .map((x) => String(x).toLowerCase());
+    if (keys.some((k) => known.has(k))) {
+      skippedIds.push(id);
+      continue;
+    }
+    merged[id] = { ...skill };
+    keys.forEach((k) => known.add(k));
+  }
+
+  return { merged, skippedIds };
 }
